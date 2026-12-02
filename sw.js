@@ -1,9 +1,10 @@
-const CACHE = 'finaflow-v4';
+const CACHE = 'finaflow-v5';
 const ASSETS = [
   './', './index.html', './css/style.css',
-  './js/app.js', './js/storage.js', './js/card.js',
-  './js/stats.js', './js/goals.js', './js/settings.js',
-  './js/version.js', './assets/avatar.svg', './manifest.json'
+  './js/app.js', './js/storage.js', './js/i18n.js',
+  './js/card.js', './js/stats.js', './js/goals.js',
+  './js/settings.js', './js/version.js',
+  './assets/avatar.svg', './manifest.json'
 ];
 
 self.addEventListener('install', e => {
