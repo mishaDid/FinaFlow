@@ -32,8 +32,9 @@ const App = {
 
     document.getElementById('editBalance').addEventListener('click', () => this.editBalance());
     document.getElementById('openSettings').addEventListener('click', () => this.nav('settings'));
+    document.getElementById('editCardNumber').addEventListener('click', () => this.editCardNumber());
+    document.getElementById('settingsEditCard').addEventListener('click', () => this.editCardNumber());
 
-    // блокируем зум
     document.addEventListener('gesturestart', e => e.preventDefault());
     document.addEventListener('dblclick', e => e.preventDefault());
     document.addEventListener('contextmenu', e => e.preventDefault());
@@ -127,9 +128,39 @@ const App = {
     });
   },
 
+  // ✏️ редактирование номера карты
+  editCardNumber() {
+    const current = Store.data.card?.number || '';
+    this.openModal({
+      title: 'Номер карты',
+      body: `
+        <input type="text" class="modal-input" id="cardNumInput"
+               placeholder="0000 0000 0000 0000"
+               value="${current.replace(/•/g,'')}"
+               inputmode="numeric" maxlength="19">
+        <p style="font-size:12px;color:var(--text-dim);margin:10px 2px 0">Можно ввести до 16 цифр. Оставь пустым, чтобы вернуть стандартный.</p>
+        <div class="modal-actions">
+          <button class="cancel-btn" onclick="App.closeModal()">Отмена</button>
+          <button class="confirm-btn" id="cardNumOk">Сохранить</button>
+        </div>`,
+      onMount: () => {
+        const inp = document.getElementById('cardNumInput');
+        inp.addEventListener('input', () => {
+          const d = inp.value.replace(/\D/g,'').slice(0,16);
+          inp.value = d.replace(/(.{4})/g, '$1 ').trim();
+        });
+        document.getElementById('cardNumOk').onclick = () => {
+          const raw = document.getElementById('cardNumInput').value;
+          Card.setCardNumber(raw);
+          this.closeModal();
+        };
+      }
+    });
+  },
+
   renderRecent() {
     const list = document.getElementById('recentList');
-    const txs = [...Store.data.transactions].sort((a,b) => b.date - a.date).slice(0, 6);
+    const txs = [...Store.data.transactions].sort((a,b) => b.date - a.date).slice(0, 8);
     if (!txs.length) { list.innerHTML = ''; return; }
     const allReasons = [...REASONS.income, ...REASONS.expense];
     list.innerHTML = txs.map(t => {
@@ -138,12 +169,51 @@ const App = {
       const cls = t.type === 'income' ? 'plus' : 'minus';
       const date = new Date(t.date).toLocaleString('uk-UA', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
       return `
-        <div class="recent-item">
+        <div class="recent-item" data-id="${t.id}">
           <span class="emoji">${r.emoji}</span>
           <div class="info"><b>${t.reason}</b><small>${date}</small></div>
           <span class="amount ${cls}">${sign}${t.amount.toLocaleString('uk-UA')} ₴</span>
+          <button class="row-del" data-del="${t.id}" title="Удалить">✕</button>
         </div>`;
     }).join('');
+
+    list.querySelectorAll('[data-del]').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const id = parseFloat(btn.dataset.del);
+        this.confirmDelete(id);
+      });
+    });
+  },
+
+  confirmDelete(id) {
+    const t = Store.data.transactions.find(x => x.id === id);
+    if (!t) return;
+    this.openModal({
+      title: 'Удалить операцию?',
+      body: `
+        <p style="font-size:14px;color:var(--text-dim);margin:0 0 6px">${t.reason}</p>
+        <p style="font-size:22px;font-weight:700;margin:0 0 8px;color:${t.type==='income'?'var(--green)':'var(--red)'}">
+          ${t.type==='income'?'+':'−'}${t.amount.toLocaleString('uk-UA')} ₴
+        </p>
+        <p style="font-size:12px;color:var(--text-faint);margin:0 0 4px">
+          Баланс будет пересчитан автоматически.
+        </p>
+        <div class="modal-actions">
+          <button class="cancel-btn" onclick="App.closeModal()">Отмена</button>
+          <button class="confirm-btn" id="delOk" style="background:linear-gradient(180deg,#ea4356,#c7304a)">Удалить</button>
+        </div>`,
+      onMount: () => {
+        document.getElementById('delOk').onclick = () => {
+          Store.deleteTransaction(id);
+          this.closeModal();
+          Card.render();
+          this.renderRecent();
+          Stats.render();
+          Goals.render();
+        };
+      }
+    });
   },
 
   openModal({ title, body, onMount }) {
@@ -164,7 +234,6 @@ const App = {
 
 window.addEventListener('DOMContentLoaded', () => App.init());
 
-// регистрируем SW
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }
