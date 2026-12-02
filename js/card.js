@@ -11,20 +11,46 @@ const Card = {
         d.rate.updated = now;
         Store.save();
       }
-    } catch {
-      // fallback оставляем старый
-    }
+    } catch {}
   },
 
   render() {
     const d = Store.data;
     const uah = d.balance;
     const usd = (uah / d.rate.usd).toFixed(2);
-    document.getElementById('balanceUAH').textContent =
-      uah.toLocaleString('uk-UA') + ' ₴';
+    document.getElementById('balanceUAH').textContent = uah.toLocaleString('uk-UA') + ' ₴';
     document.getElementById('balanceUSD').textContent = '≈ $' + usd;
-    document.getElementById('rateInfo').textContent =
-      `$1 = ${d.rate.usd.toFixed(2)} ₴`;
+    document.getElementById('rateInfo').textContent = `$1 = ${d.rate.usd.toFixed(2)} ₴`;
+    this.renderNumber();
+  },
+
+  renderNumber() {
+    // 🔥 исправлено: гарантированно берём сохранённый номер
+    const num = (Store.data.card && Store.data.card.number) || '•••• •••• •••• 2048';
+    const el = document.getElementById('cardNumber');
+    if (el) el.textContent = num;
+  },
+
+  // форматирует 16 цифр в "0000 0000 0000 0000"
+  formatDigits(raw) {
+    const digits = String(raw).replace(/\D/g, '').slice(0, 16);
+    if (!digits) return '';
+    return digits.replace(/(.{4})/g, '$1 ').trim();
+  },
+
+  // сохраняет номер; пустой ввод → дефолт
+  setCardNumber(raw) {
+    if (!Store.data.card) Store.data.card = {};
+    const digits = String(raw).replace(/\D/g, '').slice(0, 16);
+    if (digits.length === 0) {
+      Store.data.card.number = '•••• •••• •••• 2048';
+    } else {
+      // показываем последние 4 цифры, остальные скрываем звёздочками — как на реальной карте
+      const visible = digits.slice(-4).padStart(4, '•');
+      Store.data.card.number = '•••• •••• •••• ' + visible;
+    }
+    Store.save();
+    this.renderNumber();
   },
 
   applyStyle() {
