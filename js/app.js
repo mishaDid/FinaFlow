@@ -129,26 +129,37 @@ const App = {
   },
 
   // ✏️ редактирование номера карты
-  editCardNumber() {
-    const current = Store.data.card?.number || '';
+   editCardNumber() {
+    const current = (Store.data.card && Store.data.card.number) || '';
+    // достаём последние 4 цифры, если они есть
+    const lastDigits = current.replace(/\D/g, '').slice(-4);
+
     this.openModal({
       title: 'Номер карты',
       body: `
         <input type="text" class="modal-input" id="cardNumInput"
                placeholder="0000 0000 0000 0000"
-               value="${current.replace(/•/g,'')}"
-               inputmode="numeric" maxlength="19">
-        <p style="font-size:12px;color:var(--text-dim);margin:10px 2px 0">Можно ввести до 16 цифр. Оставь пустым, чтобы вернуть стандартный.</p>
+               value="${lastDigits}"
+               inputmode="numeric" maxlength="19" autofocus>
+        <p style="font-size:12px;color:var(--text-dim);margin:10px 2px 0">
+          Введи 16 цифр. На карте будут видны только последние 4 — как на настоящей банковской карте.
+          Оставь пустым, чтобы вернуть стандартный номер.
+        </p>
         <div class="modal-actions">
           <button class="cancel-btn" onclick="App.closeModal()">Отмена</button>
           <button class="confirm-btn" id="cardNumOk">Сохранить</button>
         </div>`,
       onMount: () => {
         const inp = document.getElementById('cardNumInput');
+        // автоформатирование при вводе
         inp.addEventListener('input', () => {
           const d = inp.value.replace(/\D/g,'').slice(0,16);
           inp.value = d.replace(/(.{4})/g, '$1 ').trim();
         });
+        // фокус в конец
+        inp.focus();
+        inp.setSelectionRange(inp.value.length, inp.value.length);
+
         document.getElementById('cardNumOk').onclick = () => {
           const raw = document.getElementById('cardNumInput').value;
           Card.setCardNumber(raw);
