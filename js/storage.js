@@ -6,6 +6,9 @@ const Store = {
     try {
       this._data = JSON.parse(localStorage.getItem(this.KEY)) || this.defaults();
     } catch { this._data = this.defaults(); }
+    // страховка для старых сохранений
+    if (!this._data.settings) this._data.settings = {};
+    if (!this._data.settings.language) this._data.settings.language = 'ru';
     return this._data;
   },
   defaults() {
@@ -17,6 +20,7 @@ const Store = {
         cardStyle: 'ocean',
         theme: 'dark',
         animations: true,
+        language: 'ru',
       },
       card: { number: '•••• •••• •••• 2048', expiry: '12/29' },
       rate: { usd: 41.5, updated: 0 },
@@ -37,7 +41,6 @@ const Store = {
     this.save();
   },
 
-  // 🔥 удаление транзакции с откатом баланса
   deleteTransaction(id) {
     const idx = this.data.transactions.findIndex(t => t.id === id);
     if (idx === -1) return;
