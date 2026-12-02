@@ -571,4 +571,53 @@ body.theme-light .topbar { background: linear-gradient(var(--bg) 60%, transparen
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+   /* ============================================================
+   Goal deadline block (v1.3)
+   ============================================================ */
+.goal-deadline {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 12px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  margin: 10px 0 4px;
+  background: var(--bg-elev-2);
+  border: 1px solid var(--line);
+  color: var(--text-dim);
+  line-height: 1.3;
+}
+.goal-deadline .dl-icon { font-size: 13px; }
+.goal-deadline .dl-date { font-weight: 600; color: var(--text); }
+.goal-deadline .dl-status {
+  margin-left: auto;
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgba(107,140,255,.12);
+  color: var(--accent);
+  font-weight: 600;
+}
+.goal-deadline.soon {
+  border-color: rgba(243,168,60,.3);
+  background: rgba(243,168,60,.08);
+}
+.goal-deadline.soon .dl-status {
+  background: rgba(243,168,60,.18);
+  color: #f3a83c;
+}
+.goal-deadline.today {
+  border-color: rgba(255,91,110,.35);
+  background: rgba(255,91,110,.08);
+}
+.goal-deadline.today .dl-status {
+  background: rgba(255,91,110,.2);
+  color: var(--red);
+}
+.goal-deadline.overdue {
+  border-color: rgba(255,91,110,.4);
+  background: rgba(255,91,110,.12);
+}
+.goal-deadline.overdue .dl-status {
+  background: rgba(255,91,110,.25);
+  color: var(--red);
+}
 }
