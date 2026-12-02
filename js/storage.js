@@ -18,13 +18,12 @@ const Store = {
         theme: 'dark',
         animations: true,
       },
+      card: { number: '•••• •••• •••• 2048', expiry: '12/29' },
       rate: { usd: 41.5, updated: 0 },
       version: '1.0.0',
     };
   },
-  save() {
-    localStorage.setItem(this.KEY, JSON.stringify(this._data));
-  },
+  save() { localStorage.setItem(this.KEY, JSON.stringify(this._data)); },
   get data() { return this._data || this.load(); },
   update(fn) { fn(this.data); this.save(); },
 
@@ -35,6 +34,17 @@ const Store = {
     });
     if (type === 'income') this.data.balance += amount;
     else this.data.balance -= amount;
+    this.save();
+  },
+
+  // 🔥 удаление транзакции с откатом баланса
+  deleteTransaction(id) {
+    const idx = this.data.transactions.findIndex(t => t.id === id);
+    if (idx === -1) return;
+    const t = this.data.transactions[idx];
+    if (t.type === 'income') this.data.balance -= t.amount;
+    else this.data.balance += t.amount;
+    this.data.transactions.splice(idx, 1);
     this.save();
   }
 };
