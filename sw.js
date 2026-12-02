@@ -1,4 +1,4 @@
-const CACHE = 'finaflow-v3';
+const CACHE = 'finaflow-v4';
 const ASSETS = [
   './', './index.html', './css/style.css',
   './js/app.js', './js/storage.js', './js/card.js',
