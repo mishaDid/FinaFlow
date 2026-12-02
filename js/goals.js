@@ -3,19 +3,21 @@ const Goals = {
     const list = document.getElementById('goalsList');
     const goals = Store.data.goals;
     if (!goals.length) {
-      list.innerHTML = '<div style="text-align:center;color:var(--muted);padding:30px">Пока нет целей 🎯</div>';
+      list.innerHTML = '<div style="text-align:center;color:var(--text-dim);padding:30px">Пока нет целей 🎯</div>';
       return;
     }
     list.innerHTML = goals.map(g => {
       const saved = g.saved || 0;
       const pct = Math.min(100, Math.round((saved / g.target) * 100));
       const remain = Math.max(0, g.target - saved);
+      const deadlineHtml = this.deadlineBlock(g);
       return `
         <div class="goal-card" data-id="${g.id}">
           <div class="goal-head">
             <span class="goal-title">${this.esc(g.title)}</span>
             <b>${pct}%</b>
           </div>
+          ${deadlineHtml}
           <div class="goal-progress"><div class="goal-bar" style="width:${pct}%"></div></div>
           <div class="goal-meta">
             <span>${saved.toLocaleString('uk-UA')} / ${g.target.toLocaleString('uk-UA')} ₴</span>
@@ -40,6 +42,46 @@ const Goals = {
     });
   },
 
+  // 🔥 блок со сроком
+  deadlineBlock(g) {
+    if (!g.deadline) return '';
+    const now = new Date();
+    const dl = new Date(g.deadline);
+    const msLeft = dl - now;
+    const daysLeft = Math.ceil(msLeft / (1000 * 60 * 60 * 24));
+    const dateStr = dl.toLocaleDateString('uk-UA', { day: '2-digit', month: 'short', year: 'numeric' });
+
+    let statusClass = 'ok';
+    let statusText = '';
+    if (daysLeft < 0) {
+      statusClass = 'overdue';
+      statusText = `просрочено на ${Math.abs(daysLeft)} дн.`;
+    } else if (daysLeft === 0) {
+      statusClass = 'today';
+      statusText = 'сегодня дедлайн!';
+    } else if (daysLeft <= 7) {
+      statusClass = 'soon';
+      statusText = `осталось ${daysLeft} дн.`;
+    } else {
+      statusText = `осталось ${daysLeft} дн.`;
+    }
+
+    // сколько нужно откладывать в день, чтобы успеть
+    const remain = Math.max(0, g.target - (g.saved || 0));
+    let perDay = '';
+    if (daysLeft > 0 && remain > 0) {
+      const perDayVal = Math.ceil(remain / daysLeft);
+      perDay = ` · ${perDayVal.toLocaleString('uk-UA')} ₴/день`;
+    }
+
+    return `
+      <div class="goal-deadline ${statusClass}">
+        <span class="dl-icon">📅</span>
+        <span class="dl-date">до ${dateStr}</span>
+        <span class="dl-status">${statusText}${perDay}</span>
+      </div>`;
+  },
+
   addMoney(id) {
     const g = Store.data.goals.find(x => x.id == id);
     if (!g) return;
@@ -61,7 +103,7 @@ const Goals = {
           Store.addTransaction('expense', v, 'Цель: ' + g.title);
           Store.save();
           App.closeModal();
-          this.render(); Card.render(); App.renderRecent();
+          this.render(); Card.render(); App.renderRecent(); Stats.render();
         };
       }
     });
@@ -73,7 +115,9 @@ const Goals = {
       body: `
         <input type="text" class="modal-input" id="goalTitle" placeholder="На что копим?" style="margin-bottom:10px">
         <input type="number" class="modal-input" id="goalTarget" placeholder="Сумма цели, ₴" inputmode="decimal" style="margin-bottom:10px">
-        <input type="number" class="modal-input" id="goalSaved" placeholder="Уже есть (можно 0)" inputmode="decimal">
+        <input type="number" class="modal-input" id="goalSaved" placeholder="Уже есть (можно 0)" inputmode="decimal" style="margin-bottom:10px">
+        <label style="display:block;font-size:12px;color:var(--text-dim);margin:6px 2px 6px">Срок (необязательно)</label>
+        <input type="date" class="modal-input" id="goalDeadline">
         <div class="modal-actions">
           <button class="cancel-btn" onclick="App.closeModal()">Отмена</button>
           <button class="confirm-btn" id="goalCreateBtn">Создать</button>
@@ -83,9 +127,10 @@ const Goals = {
           const title = document.getElementById('goalTitle').value.trim();
           const target = parseFloat(document.getElementById('goalTarget').value);
           const saved = parseFloat(document.getElementById('goalSaved').value) || 0;
+          const deadline = document.getElementById('goalDeadline').value || null;
           if (!title || !target || target <= 0) return;
           Store.data.goals.push({
-            id: Date.now(), title, target, saved, created: Date.now()
+            id: Date.now(), title, target, saved, deadline, created: Date.now()
           });
           Store.save();
           App.closeModal();
