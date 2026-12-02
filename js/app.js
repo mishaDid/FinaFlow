@@ -1,26 +1,20 @@
-const REASONS = {
-  income: [
-    { key: 'Зарплата', emoji: '💼' },
-    { key: 'Выплата', emoji: '🎁' },
-    { key: 'Банкомат', emoji: '🏧' },
-    { key: 'Пересылка', emoji: '📨' },
-    { key: 'Другое', emoji: '✨' },
-  ],
-  expense: [
-    { key: 'Магазин', emoji: '🛒' },
-    { key: 'Пересылка', emoji: '📤' },
-    { key: 'Снятие', emoji: '💳' },
-    { key: 'Интернет', emoji: '🌐' },
-    { key: 'Другое', emoji: '📦' },
-  ],
-};
-
 const App = {
   currentReason: null,
   currentType: null,
 
+  // причины храним как ключи, а не как готовый текст — иначе при смене языка они не переведутся
+  reasonKeys: {
+    income: ['salary', 'payout', 'atm', 'transfer', 'other'],
+    expense: ['shop', 'transfer', 'withdrawal', 'internet', 'other'],
+  },
+  reasonEmoji: {
+    salary: '💼', payout: '🎁', atm: '🏧', transfer: '📨', other: '✨',
+    shop: '🛒', withdrawal: '💳', internet: '🌐',
+  },
+
   init() {
     Store.load();
+    I18N.init();
     Card.init();
     Stats.init();
     Goals.init();
@@ -34,6 +28,10 @@ const App = {
     document.getElementById('openSettings').addEventListener('click', () => this.nav('settings'));
     document.getElementById('editCardNumber').addEventListener('click', () => this.editCardNumber());
     document.getElementById('settingsEditCard').addEventListener('click', () => this.editCardNumber());
+
+    document.querySelectorAll('.lang-chip').forEach(b => {
+      b.addEventListener('click', () => I18N.set(b.dataset.lang));
+    });
 
     document.addEventListener('gesturestart', e => e.preventDefault());
     document.addEventListener('dblclick', e => e.preventDefault());
@@ -62,21 +60,27 @@ const App = {
     document.getElementById('btnExpense').addEventListener('click', () => this.openTransaction('expense'));
   },
 
+  // 🔥 получаем отображаемое имя причины (перевод + эмодзи)
+  reasonLabel(key) {
+    return { label: I18N.t(key), emoji: this.reasonEmoji[key] || '💸' };
+  },
+
   openTransaction(type) {
     this.currentType = type;
-    this.currentReason = REASONS[type][0].key;
-    const title = type === 'income' ? 'Новый доход' : 'Новый расход';
+    this.currentReason = this.reasonKeys[type][0];
+    const title = type === 'income' ? I18N.t('newIncome') : I18N.t('newExpense');
+    const keys = this.reasonKeys[type];
     const body = `
-      <input type="number" class="modal-input" id="txAmount" placeholder="Сумма, ₴" inputmode="decimal" autofocus>
+      <input type="number" class="modal-input" id="txAmount" placeholder="${I18N.t('amount')}" inputmode="decimal" autofocus>
       <div class="reason-grid" id="reasonGrid">
-        ${REASONS[type].map((r,i) => `
-          <div class="reason ${i===0?'active':''}" data-reason="${r.key}">
-            <span class="r-emoji">${r.emoji}</span>${r.key}
+        ${keys.map((k, i) => `
+          <div class="reason ${i===0?'active':''}" data-reason="${k}">
+            <span class="r-emoji">${this.reasonEmoji[k]}</span>${I18N.t(k)}
           </div>`).join('')}
       </div>
       <div class="modal-actions">
-        <button class="cancel-btn" onclick="App.closeModal()">Отмена</button>
-        <button class="confirm-btn" id="txConfirm">Сохранить</button>
+        <button class="cancel-btn" onclick="App.closeModal()">${I18N.t('cancel')}</button>
+        <button class="confirm-btn" id="txConfirm">${I18N.t('save')}</button>
       </div>`;
     this.openModal({
       title, body,
@@ -92,9 +96,10 @@ const App = {
           const v = parseFloat(document.getElementById('txAmount').value);
           if (!v || v <= 0) return;
           if (type === 'expense' && v > Store.data.balance) {
-            alert('Недостаточно средств на карте');
+            alert(I18N.t('notEnough'));
             return;
           }
+          // сохраняем причину как ключ, чтобы переводилась
           Store.addTransaction(type, v, this.currentReason);
           this.closeModal();
           Card.render();
@@ -108,12 +113,12 @@ const App = {
 
   editBalance() {
     this.openModal({
-      title: 'Установить баланс',
+      title: I18N.t('setBalance'),
       body: `
-        <input type="number" class="modal-input" id="newBalance" placeholder="Сумма, ₴" value="${Store.data.balance}" inputmode="decimal">
+        <input type="number" class="modal-input" id="newBalance" placeholder="${I18N.t('amount')}" value="${Store.data.balance}" inputmode="decimal">
         <div class="modal-actions">
-          <button class="cancel-btn" onclick="App.closeModal()">Отмена</button>
-          <button class="confirm-btn" id="balanceOk">Применить</button>
+          <button class="cancel-btn" onclick="App.closeModal()">${I18N.t('cancel')}</button>
+          <button class="confirm-btn" id="balanceOk">${I18N.t('apply')}</button>
         </div>`,
       onMount: () => {
         document.getElementById('balanceOk').onclick = () => {
@@ -128,35 +133,28 @@ const App = {
     });
   },
 
-  // ✏️ редактирование номера карты
-   editCardNumber() {
+  editCardNumber() {
     const current = (Store.data.card && Store.data.card.number) || '';
-    // достаём последние 4 цифры, если они есть
     const lastDigits = current.replace(/\D/g, '').slice(-4);
 
     this.openModal({
-      title: 'Номер карты',
+      title: I18N.t('cardNumTitle'),
       body: `
         <input type="text" class="modal-input" id="cardNumInput"
-               placeholder="0000 0000 0000 0000"
+               placeholder="${I18N.t('cardNumPlaceholder')}"
                value="${lastDigits}"
                inputmode="numeric" maxlength="19" autofocus>
-        <p style="font-size:12px;color:var(--text-dim);margin:10px 2px 0">
-          Введи 16 цифр. На карте будут видны только последние 4 — как на настоящей банковской карте.
-          Оставь пустым, чтобы вернуть стандартный номер.
-        </p>
+        <p style="font-size:12px;color:var(--text-dim);margin:10px 2px 0">${I18N.t('cardNumHint')}</p>
         <div class="modal-actions">
-          <button class="cancel-btn" onclick="App.closeModal()">Отмена</button>
-          <button class="confirm-btn" id="cardNumOk">Сохранить</button>
+          <button class="cancel-btn" onclick="App.closeModal()">${I18N.t('cancel')}</button>
+          <button class="confirm-btn" id="cardNumOk">${I18N.t('save')}</button>
         </div>`,
       onMount: () => {
         const inp = document.getElementById('cardNumInput');
-        // автоформатирование при вводе
         inp.addEventListener('input', () => {
           const d = inp.value.replace(/\D/g,'').slice(0,16);
           inp.value = d.replace(/(.{4})/g, '$1 ').trim();
         });
-        // фокус в конец
         inp.focus();
         inp.setSelectionRange(inp.value.length, inp.value.length);
 
@@ -173,18 +171,17 @@ const App = {
     const list = document.getElementById('recentList');
     const txs = [...Store.data.transactions].sort((a,b) => b.date - a.date).slice(0, 8);
     if (!txs.length) { list.innerHTML = ''; return; }
-    const allReasons = [...REASONS.income, ...REASONS.expense];
     list.innerHTML = txs.map(t => {
-      const r = allReasons.find(x => x.key === t.reason) || { emoji: '💸' };
+      const info = this.reasonLabel(t.reason);
       const sign = t.type === 'income' ? '+' : '−';
       const cls = t.type === 'income' ? 'plus' : 'minus';
-      const date = new Date(t.date).toLocaleString('uk-UA', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+      const date = new Date(t.date).toLocaleString(I18N.current === 'ua' ? 'uk-UA' : I18N.current === 'en' ? 'en-US' : 'ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
       return `
         <div class="recent-item" data-id="${t.id}">
-          <span class="emoji">${r.emoji}</span>
-          <div class="info"><b>${t.reason}</b><small>${date}</small></div>
+          <span class="emoji">${info.emoji}</span>
+          <div class="info"><b>${info.label}</b><small>${date}</small></div>
           <span class="amount ${cls}">${sign}${t.amount.toLocaleString('uk-UA')} ₴</span>
-          <button class="row-del" data-del="${t.id}" title="Удалить">✕</button>
+          <button class="row-del" data-del="${t.id}" title="${I18N.t('delete')}">✕</button>
         </div>`;
     }).join('');
 
@@ -200,19 +197,18 @@ const App = {
   confirmDelete(id) {
     const t = Store.data.transactions.find(x => x.id === id);
     if (!t) return;
+    const info = this.reasonLabel(t.reason);
     this.openModal({
-      title: 'Удалить операцию?',
+      title: I18N.t('deleteOp'),
       body: `
-        <p style="font-size:14px;color:var(--text-dim);margin:0 0 6px">${t.reason}</p>
+        <p style="font-size:14px;color:var(--text-dim);margin:0 0 6px">${info.emoji} ${info.label}</p>
         <p style="font-size:22px;font-weight:700;margin:0 0 8px;color:${t.type==='income'?'var(--green)':'var(--red)'}">
           ${t.type==='income'?'+':'−'}${t.amount.toLocaleString('uk-UA')} ₴
         </p>
-        <p style="font-size:12px;color:var(--text-faint);margin:0 0 4px">
-          Баланс будет пересчитан автоматически.
-        </p>
+        <p style="font-size:12px;color:var(--text-faint);margin:0 0 4px">${I18N.t('balanceRecalc')}</p>
         <div class="modal-actions">
-          <button class="cancel-btn" onclick="App.closeModal()">Отмена</button>
-          <button class="confirm-btn" id="delOk" style="background:linear-gradient(180deg,#ea4356,#c7304a)">Удалить</button>
+          <button class="cancel-btn" onclick="App.closeModal()">${I18N.t('cancel')}</button>
+          <button class="confirm-btn" id="delOk" style="background:linear-gradient(180deg,#ea4356,#c7304a)">${I18N.t('delete')}</button>
         </div>`,
       onMount: () => {
         document.getElementById('delOk').onclick = () => {
