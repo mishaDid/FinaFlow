@@ -1,6 +1,5 @@
 const Stats = {
   period: 'day',
-  chart: null,
 
   rangeStart(period) {
     const now = new Date();
@@ -20,41 +19,93 @@ const Stats = {
     return { inc, exp, txs };
   },
 
-  render() {
-    const { inc, exp, txs } = this.compute();
-    const fmt = n => n.toLocaleString('uk-UA') + ' ₴';
-    document.getElementById('statIncome').textContent = fmt(inc);
-    document.getElementById('statExpense').textContent = fmt(exp);
-
-    // детали по причинам
-    const map = {};
-    txs.forEach(t => {
-      const key = t.type + '|' + t.reason;
-      map[key] = (map[key] || 0) + t.amount;
-    });
-    const details = document.getElementById('statDetails');
-    details.innerHTML = Object.entries(map)
-      .sort((a,b) => b[1]-a[1])
-      .map(([k,v]) => {
-        const [type, reason] = k.split('|');
-        const sign = type === 'income' ? '+' : '−';
-        const color = type === 'income' ? 'var(--green)' : 'var(--red)';
-        return `<div class="stat-row"><span>${reason}</span><b style="color:${color}">${sign}${fmt(v)}</b></div>`;
-      }).join('') || '<div class="stat-row" style="color:var(--muted)">Нет данных за период</div>';
-
-    this.drawChart(txs);
+  fmt(n) {
+    return n.toLocaleString('uk-UA') + ' ₴';
   },
 
+  render() {
+    const { inc, exp, txs } = this.compute();
+    document.getElementById('statIncome').textContent = this.fmt(inc);
+    document.getElementById('statExpense').textContent = this.fmt(exp);
+    document.getElementById('donutTotal').textContent = this.fmt(exp);
+
+    this.renderDonut(txs, exp);
+    this.renderLegend(txs);
+    this.drawChart(txs);
+    this.renderTopReasons(txs);
+  },
+
+  // 🍩 современный донат-график расходов по причинам
+  renderDonut(txs, totalExpense) {
+    const canvas = document.getElementById('donut');
+    const dpr = window.devicePixelRatio || 1;
+    const size = 130;
+    canvas.width = size * dpr;
+    canvas.height = size * dpr;
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.clearRect(0,0,size,size);
+
+    const expenses = txs.filter(t => t.type === 'expense');
+    if (!expenses.length || totalExpense <= 0) {
+      ctx.beginPath();
+      ctx.arc(size/2, size/2, 55, 0, Math.PI*2);
+      ctx.strokeStyle = 'rgba(255,255,255,.08)';
+      ctx.lineWidth = 12;
+      ctx.stroke();
+      return;
+    }
+
+    const map = {};
+    expenses.forEach(t => map[t.reason] = (map[t.reason] || 0) + t.amount);
+    const sorted = Object.entries(map).sort((a,b) => b[1] - a[1]);
+    const palette = ['#6b8cff','#22c08a','#f3a83c','#ff5b6e','#a06bff','#4ac6d9','#e0a000'];
+
+    let start = -Math.PI/2;
+    const cx = size/2, cy = size/2, r = 55, lw = 12;
+
+    sorted.forEach(([_, val], i) => {
+      const angle = (val / totalExpense) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, start, start + angle - 0.02);
+      ctx.strokeStyle = palette[i % palette.length];
+      ctx.lineWidth = lw;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+      start += angle;
+    });
+  },
+
+  renderLegend(txs) {
+    const legend = document.getElementById('statLegend');
+    const expenses = txs.filter(t => t.type === 'expense');
+    const map = {};
+    expenses.forEach(t => map[t.reason] = (map[t.reason] || 0) + t.amount);
+    const sorted = Object.entries(map).sort((a,b) => b[1] - a[1]).slice(0, 4);
+    const palette = ['#6b8cff','#22c08a','#f3a83c','#ff5b6e','#a06bff'];
+    if (!sorted.length) {
+      legend.innerHTML = '<div style="color:var(--text-dim);font-size:12px;padding:6px 0">Нет расходов за период</div>';
+      return;
+    }
+    legend.innerHTML = sorted.map(([k,v], i) => `
+      <div class="legend-row">
+        <span class="legend-dot" style="background:${palette[i % palette.length]}"></span>
+        <span>${this.esc(k)}</span>
+        <b>${this.fmt(v)}</b>
+      </div>
+    `).join('');
+  },
+
+  // 📊 бар-график с группировкой по дням
   drawChart(txs) {
     const canvas = document.getElementById('chart');
-    const ctx = canvas.getContext('2d');
     const dpr = window.devicePixelRatio || 1;
     const w = canvas.clientWidth, h = canvas.clientHeight;
     canvas.width = w * dpr; canvas.height = h * dpr;
-    ctx.scale(dpr, dpr);
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr,0,0,dpr,0,0);
     ctx.clearRect(0,0,w,h);
 
-    // группируем по дням
     const days = {};
     txs.forEach(t => {
       const k = new Date(t.date).toLocaleDateString('uk-UA');
@@ -63,26 +114,97 @@ const Stats = {
     });
     const keys = Object.keys(days).slice(-7);
     if (!keys.length) {
-      ctx.fillStyle = '#8b93a7';
-      ctx.font = '14px sans-serif';
-      ctx.fillText('Нет данных', 10, 20);
+      ctx.fillStyle = 'rgba(138,144,164,.6)';
+      ctx.font = '13px ' + getComputedStyle(document.body).fontFamily;
+      ctx.textAlign = 'center';
+      ctx.fillText('Нет данных', w/2, h/2);
       return;
     }
     const max = Math.max(...keys.map(k => Math.max(days[k].inc, days[k].exp)), 1);
-    const bw = (w - 20) / keys.length;
+    const padX = 10, padBottom = 22;
+    const availW = w - padX*2;
+    const groupW = availW / keys.length;
+    const barW = Math.min(14, groupW * 0.32);
+    const gap = 3;
+
     keys.forEach((k, i) => {
-      const x = 10 + i * bw;
-      const incH = (days[k].inc / max) * (h - 40);
-      const expH = (days[k].exp / max) * (h - 40);
-      ctx.fillStyle = '#22c55e';
-      ctx.fillRect(x + 4, h - 20 - incH, bw/2 - 6, incH);
-      ctx.fillStyle = '#ef4444';
-      ctx.fillRect(x + bw/2, h - 20 - expH, bw/2 - 6, expH);
-      ctx.fillStyle = '#8b93a7';
-      ctx.font = '10px sans-serif';
-      ctx.fillText(k.slice(0,5), x + 2, h - 4);
+      const cx = padX + i*groupW + groupW/2;
+      const incH = (days[k].inc / max) * (h - padBottom - 10);
+      const expH = (days[k].exp / max) * (h - padBottom - 10);
+
+      // income
+      if (incH > 0) {
+        const g = ctx.createLinearGradient(0, h - padBottom - incH, 0, h - padBottom);
+        g.addColorStop(0, '#35c977');
+        g.addColorStop(1, '#1e8a52');
+        ctx.fillStyle = g;
+        this.roundRect(ctx, cx - barW - gap/2, h - padBottom - incH, barW, incH, 4);
+      }
+      // expense
+      if (expH > 0) {
+        const g = ctx.createLinearGradient(0, h - padBottom - expH, 0, h - padBottom);
+        g.addColorStop(0, '#ff5b6e');
+        g.addColorStop(1, '#b93348');
+        ctx.fillStyle = g;
+        this.roundRect(ctx, cx + gap/2, h - padBottom - expH, barW, expH, 4);
+      }
+
+      // подпись
+      ctx.fillStyle = 'rgba(138,144,164,.85)';
+      ctx.font = '10px ' + getComputedStyle(document.body).fontFamily;
+      ctx.textAlign = 'center';
+      ctx.fillText(k.slice(0,5), cx, h - 6);
     });
   },
+
+  roundRect(ctx, x, y, w, h, r) {
+    if (h < 0.5) return;
+    if (h < r*2) r = h/2;
+    ctx.beginPath();
+    ctx.moveTo(x+r, y);
+    ctx.arcTo(x+w, y, x+w, y+h, r);
+    ctx.arcTo(x+w, y+h, x, y+h, r);
+    ctx.arcTo(x, y+h, x, y, r);
+    ctx.arcTo(x, y, x+w, y, r);
+    ctx.closePath();
+    ctx.fill();
+  },
+
+  // 🏆 топ причин
+  renderTopReasons(txs) {
+    const map = {};
+    txs.forEach(t => {
+      const key = t.type + '|' + t.reason;
+      map[key] = (map[key] || 0) + t.amount;
+    });
+    const entries = Object.entries(map).sort((a,b) => b[1] - a[1]).slice(0, 5);
+    const el = document.getElementById('topReasons');
+    if (!entries.length) {
+      el.innerHTML = '<div style="color:var(--text-dim);font-size:13px;padding:14px;text-align:center;background:var(--bg-elev);border:1px solid var(--line);border-radius:14px">Пока нет операций</div>';
+      return;
+    }
+    const max = entries[0][1];
+    const allReasons = [...REASONS.income, ...REASONS.expense];
+    el.innerHTML = entries.map(([key, val]) => {
+      const [type, reason] = key.split('|');
+      const r = allReasons.find(x => x.key === reason) || { emoji: '💸' };
+      const pct = (val / max * 100).toFixed(0);
+      const sign = type === 'income' ? '+' : '−';
+      const color = type === 'income' ? 'var(--green)' : 'var(--red)';
+      return `
+        <div class="top-reason">
+          <span class="tr-emoji">${r.emoji}</span>
+          <div class="tr-info">
+            <b>${this.esc(reason)}</b>
+            <div class="tr-bar"><i style="width:${pct}%"></i></div>
+          </div>
+          <span class="tr-amount" style="color:${color}">${sign}${this.fmt(val)}</span>
+        </div>
+      `;
+    }).join('');
+  },
+
+  esc(s) { return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); },
 
   init() {
     document.querySelectorAll('.period-tabs button').forEach(b => {
