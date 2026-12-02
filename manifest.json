@@ -1,0 +1,12 @@
+{
+  "name": "FinaFlow",
+  "short_name": "FinaFlow",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b0f1a",
+  "theme_color": "#0b0f1a",
+  "icons": [
+    { "src": "assets/avatar.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
