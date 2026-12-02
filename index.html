@@ -17,7 +17,7 @@
       <img src="assets/avatar.svg" class="brand-logo" alt="FinaFlow">
       <span>FinaFlow</span>
     </div>
-    <button class="icon-btn" id="openSettings" aria-label="Настройки">⚙️</button>
+    <button class="icon-btn" id="openSettings" aria-label="Settings">⚙️</button>
   </header>
 
   <main id="screens">
@@ -36,85 +36,91 @@
           </div>
           <div class="card-number-row">
             <span class="card-number" id="cardNumber">•••• •••• •••• 2048</span>
-            <button class="card-edit-btn" id="editCardNumber" title="Изменить номер">✎</button>
+            <button class="card-edit-btn" id="editCardNumber" title="Edit">✎</button>
           </div>
           <div class="card-bottom">
             <span>VISA</span>
             <span id="cardExpiry">12/29</span>
           </div>
         </div>
-        <button class="edit-balance" id="editBalance">Изменить сумму вручную ✎</button>
+        <button class="edit-balance" id="editBalance" data-i18n="editBalance">Изменить сумму вручную ✎</button>
       </div>
 
       <div class="actions">
         <button class="action-btn income" id="btnIncome">
-          <span class="action-icon">↑</span><span>Доход</span>
+          <span class="action-icon">↑</span><span data-i18n="income">Доход</span>
         </button>
         <button class="action-btn expense" id="btnExpense">
-          <span class="action-icon">↓</span><span>Расход</span>
+          <span class="action-icon">↓</span><span data-i18n="expense">Расход</span>
         </button>
       </div>
 
       <div class="recent-head">
-        <span>Последние операции</span>
+        <span data-i18n="recent">Последние операции</span>
       </div>
       <div class="recent" id="recentList"></div>
     </section>
 
     <section class="screen" data-screen="stats">
-      <h2 class="section-title">Статистика</h2>
+      <h2 class="section-title" data-i18n="stats">Статистика</h2>
 
       <div class="period-tabs">
-        <button data-period="day" class="active">День</button>
-        <button data-period="week">Неделя</button>
-        <button data-period="month">Месяц</button>
-        <button data-period="year">Год</button>
+        <button data-period="day" class="active" data-i18n="periodDay">День</button>
+        <button data-period="week" data-i18n="periodWeek">Неделя</button>
+        <button data-period="month" data-i18n="periodMonth">Месяц</button>
+        <button data-period="year" data-i18n="periodYear">Год</button>
       </div>
 
-      <!-- Донат-график + разбивка -->
       <div class="stat-hero">
         <div class="donut-wrap">
           <canvas id="donut"></canvas>
           <div class="donut-center">
-            <span class="donut-label">Расход</span>
+            <span class="donut-label" data-i18n="expenseLabel">Расход</span>
             <span class="donut-value" id="donutTotal">0 ₴</span>
           </div>
         </div>
         <div class="stat-legend" id="statLegend"></div>
       </div>
 
-      <!-- Сводка за период -->
       <div class="stats-grid">
-        <div class="stat-box income-box"><span>Доход</span><b id="statIncome">0 ₴</b></div>
-        <div class="stat-box expense-box"><span>Расход</span><b id="statExpense">0 ₴</b></div>
+        <div class="stat-box income-box"><span data-i18n="incomeLabel">Доход</span><b id="statIncome">0 ₴</b></div>
+        <div class="stat-box expense-box"><span data-i18n="expenseLabel">Расход</span><b id="statExpense">0 ₴</b></div>
       </div>
 
-      <!-- Бар-график по дням -->
       <div class="chart-wrap">
         <div class="chart-head">
-          <span>Динамика</span>
+          <span data-i18n="dynamics">Динамика</span>
           <div class="chart-legend">
-            <i class="dot income"></i>доход
-            <i class="dot expense"></i>расход
+            <i class="dot income"></i><span data-i18n="incomeLabel">Доход</span>
+            <i class="dot expense"></i><span data-i18n="expenseLabel">Расход</span>
           </div>
         </div>
         <canvas id="chart"></canvas>
       </div>
 
-      <!-- Топ причин -->
       <div class="top-reasons" id="topReasons"></div>
     </section>
 
     <section class="screen" data-screen="goals">
-      <h2 class="section-title">Цели</h2>
-      <button class="primary-btn" id="btnAddGoal">+ Поставить цель</button>
+      <h2 class="section-title" data-i18n="goals">Цели</h2>
+      <button class="primary-btn" id="btnAddGoal" data-i18n="addGoal">+ Поставить цель</button>
       <div id="goalsList" class="goals-list"></div>
     </section>
 
     <section class="screen" data-screen="settings">
-      <h2 class="section-title">Настройки</h2>
+      <h2 class="section-title" data-i18n="settings">Настройки</h2>
+
       <div class="settings-card">
-        <label>Стиль карты</label>
+        <label data-i18n="language">Язык</label>
+        <div class="lang-toggle">
+          <button class="lang-chip" data-lang="ru">Русский</button>
+          <button class="lang-chip" data-lang="ua">Українська</button>
+          <button class="lang-chip" data-lang="en">English</button>
+        </div>
+      </div>
+
+      <div class="settings-card">
+        <label data-i18n="cardStyle">Стиль карты</label>
         <div class="card-styles" id="cardStyles">
           <button data-style="ocean" class="style-chip active">Ocean</button>
           <button data-style="violet" class="style-chip">Violet</button>
@@ -124,15 +130,15 @@
       </div>
 
       <div class="settings-card">
-        <label>Тема</label>
+        <label data-i18n="theme">Тема</label>
         <div class="theme-toggle">
-          <button data-theme="dark" class="theme-chip active">Тёмная</button>
-          <button data-theme="light" class="theme-chip">Светлая</button>
+          <button data-theme="dark" class="theme-chip active" data-i18n="dark">Тёмная</button>
+          <button data-theme="light" class="theme-chip" data-i18n="light">Светлая</button>
         </div>
       </div>
 
       <div class="settings-card">
-        <label>Анимации</label>
+        <label data-i18n="animations">Анимации</label>
         <label class="switch">
           <input type="checkbox" id="toggleAnim" checked>
           <span class="slider"></span>
@@ -140,20 +146,20 @@
       </div>
 
       <div class="settings-card">
-        <label>Курс валют</label>
+        <label data-i18n="rate">Курс валют</label>
         <div id="rateInfo" class="rate-info">$1 = 41.50 ₴</div>
       </div>
 
       <div class="settings-card">
-        <label>Номер карты</label>
-        <button class="primary-btn small" id="settingsEditCard" style="width:100%">Изменить номер карты</button>
+        <label data-i18n="cardNumber">Номер карты</label>
+        <button class="primary-btn small" id="settingsEditCard" style="width:100%" data-i18n="editCardNumber">Изменить номер карты</button>
       </div>
 
       <div class="settings-card">
-        <label>Версия</label>
+        <label data-i18n="version">Версия</label>
         <div class="version-row">
           <span id="currentVersion">v1.0.0</span>
-          <button class="primary-btn small" id="btnUpdate">Обновить</button>
+          <button class="primary-btn small" id="btnUpdate" data-i18n="update">Обновить</button>
         </div>
         <div class="update-notes" id="updateNotes"></div>
       </div>
@@ -161,10 +167,10 @@
   </main>
 
   <nav class="tabbar">
-    <button data-nav="home" class="active">🏠<span>Главная</span></button>
-    <button data-nav="stats">📊<span>Статистика</span></button>
-    <button data-nav="goals">🎯<span>Цели</span></button>
-    <button data-nav="settings">⚙️<span>Настройки</span></button>
+    <button data-nav="home" class="active">🏠<span data-i18n="home">Главная</span></button>
+    <button data-nav="stats">📊<span data-i18n="stats">Статистика</span></button>
+    <button data-nav="goals">🎯<span data-i18n="goals">Цели</span></button>
+    <button data-nav="settings">⚙️<span data-i18n="settings">Настройки</span></button>
   </nav>
 </div>
 
@@ -174,6 +180,7 @@
 </div>
 
 <script src="js/storage.js"></script>
+<script src="js/i18n.js"></script>
 <script src="js/version.js"></script>
 <script src="js/card.js"></script>
 <script src="js/stats.js"></script>
