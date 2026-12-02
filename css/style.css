@@ -229,7 +229,7 @@ html, body {
   position: fixed; inset: 0; background: rgba(0,0,0,.55);
   opacity: 0; pointer-events: none; transition: opacity var(--t); z-index: 100;
 }
-.modal-backdrop.show { opacity: 1;a pointer-events: auto; }
+.modal-backdrop.show { opacity: 1; pointer-events: auto; }
 .modal {
   position: fixed; bottom: 0; left: 50%; transform: translate(-50%, 100%);
   width: 100%; max-width: 480px; background: var(--bg-soft);
