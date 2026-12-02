@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b0f1a">
+<title>FinaFlow</title>
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="css/style.css">
+<link rel="icon" href="assets/avatar.svg">
+</head>
+<body class="theme-dark">
+
+<div id="app">
+  <!-- верхняя панель -->
+  <header class="topbar">
+    <div class="brand">
+      <img src="assets/avatar.svg" class="brand-logo" alt="FinaFlow">
+      <span>FinaFlow</span>
+    </div>
+    <button class="icon-btn" id="openSettings" aria-label="Настройки">⚙️</button>
+  </header>
+
+  <!-- секции -->
+  <main id="screens">
+    <section class="screen active" data-screen="home">
+      <div class="card-wrap">
+        <div class="bank-card" id="bankCard">
+          <div class="card-glow"></div>
+          <div class="card-top">
+            <span class="card-logo">FinaFlow</span>
+            <img src="assets/avatar.svg" class="card-avatar" alt="avatar">
+          </div>
+          <div class="card-chip"></div>
+          <div class="card-balance">
+            <div class="balance-uah" id="balanceUAH">0 ₴</div>
+            <div class="balance-usd" id="balanceUSD">≈ $0.00</div>
+          </div>
+          <div class="card-number">•••• •••• •••• 2048</div>
+          <div class="card-bottom">
+            <span>VISA</span>
+            <span id="cardExpiry">12/29</span>
+          </div>
+        </div>
+        <button class="edit-balance" id="editBalance">Изменить сумму вручную ✎</button>
+      </div>
+
+      <div class="actions">
+        <button class="action-btn income" id="btnIncome">
+          <span class="action-icon">↑</span><span>Доход</span>
+        </button>
+        <button class="action-btn expense" id="btnExpense">
+          <span class="action-icon">↓</span><span>Расход</span>
+        </button>
+      </div>
+
+      <div class="recent" id="recentList"></div>
+    </section>
+
+    <section class="screen" data-screen="stats">
+      <h2 class="section-title">Статистика</h2>
+      <div class="period-tabs">
+        <button data-period="day" class="active">День</button>
+        <button data-period="week">Неделя</button>
+        <button data-period="month">Месяц</button>
+        <button data-period="year">Год</button>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-box income-box"><span>Доход</span><b id="statIncome">0 ₴</b></div>
+        <div class="stat-box expense-box"><span>Расход</span><b id="statExpense">0 ₴</b></div>
+      </div>
+      <div class="chart-wrap"><canvas id="chart"></canvas></div>
+      <div class="stat-details" id="statDetails"></div>
+    </section>
+
+    <section class="screen" data-screen="goals">
+      <h2 class="section-title">Цели</h2>
+      <button class="primary-btn" id="btnAddGoal">+ Поставить цель</button>
+      <div id="goalsList" class="goals-list"></div>
+    </section>
+
+    <section class="screen" data-screen="settings">
+      <h2 class="section-title">Настройки</h2>
+      <div class="settings-card">
+        <label>Стиль карты</label>
+        <div class="card-styles" id="cardStyles">
+          <button data-style="ocean" class="style-chip active">Ocean</button>
+          <button data-style="violet" class="style-chip">Violet</button>
+          <button data-style="gold" class="style-chip">Gold</button>
+          <button data-style="carbon" class="style-chip">Carbon</button>
+        </div>
+      </div>
+
+      <div class="settings-card">
+        <label>Тема</label>
+        <div class="theme-toggle">
+          <button data-theme="dark" class="theme-chip active">Тёмная</button>
+          <button data-theme="light" class="theme-chip">Светлая</button>
+        </div>
+      </div>
+
+      <div class="settings-card">
+        <label>Анимации</label>
+        <label class="switch">
+          <input type="checkbox" id="toggleAnim" checked>
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="settings-card">
+        <label>Курс валют</label>
+        <div id="rateInfo" class="rate-info">$1 = 41.50 ₴</div>
+      </div>
+
+      <div class="settings-card">
+        <label>Версия</label>
+        <div class="version-row">
+          <span id="currentVersion">v1.0.0</span>
+          <button class="primary-btn small" id="btnUpdate">Обновить</button>
+        </div>
+        <div class="update-notes" id="updateNotes"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- нижняя навигация -->
+  <nav class="tabbar">
+    <button data-nav="home" class="active">🏠<span>Главная</span></button>
+    <button data-nav="stats">📊<span>Статистика</span></button>
+    <button data-nav="goals">🎯<span>Цели</span></button>
+    <button data-nav="settings">⚙️<span>Настройки</span></button>
+  </nav>
+</div>
+
+<!-- модалки -->
+<div class="modal-backdrop" id="modalBackdrop"></div>
+<div class="modal" id="modal">
+  <div class="modal-content" id="modalContent"></div>
+</div>
+
+<script src="js/storage.js"></script>
+<script src="js/version.js"></script>
+<script src="js/card.js"></script>
+<script src="js/stats.js"></script>
+<script src="js/goals.js"></script>
+<script src="js/settings.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
