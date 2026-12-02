@@ -76,7 +76,7 @@ const Stats = {
     });
   },
 
-  renderLegend(txs) {
+   renderLegend(txs) {
     const legend = document.getElementById('statLegend');
     const expenses = txs.filter(t => t.type === 'expense');
     const map = {};
@@ -84,16 +84,18 @@ const Stats = {
     const sorted = Object.entries(map).sort((a,b) => b[1] - a[1]).slice(0, 4);
     const palette = ['#6b8cff','#22c08a','#f3a83c','#ff5b6e','#a06bff'];
     if (!sorted.length) {
-      legend.innerHTML = '<div style="color:var(--text-dim);font-size:12px;padding:6px 0">Нет расходов за период</div>';
+      legend.innerHTML = `<div style="color:var(--text-dim);font-size:12px;padding:6px 0">${I18N.t('noExpenses')}</div>`;
       return;
     }
-    legend.innerHTML = sorted.map(([k,v], i) => `
-      <div class="legend-row">
-        <span class="legend-dot" style="background:${palette[i % palette.length]}"></span>
-        <span>${this.esc(k)}</span>
-        <b>${this.fmt(v)}</b>
-      </div>
-    `).join('');
+    legend.innerHTML = sorted.map(([k,v], i) => {
+      const label = k.startsWith('goal:') ? k.slice(5) : I18N.t(k);
+      return `
+        <div class="legend-row">
+          <span class="legend-dot" style="background:${palette[i % palette.length]}"></span>
+          <span>${this.esc(label)}</span>
+          <b>${this.fmt(v)}</b>
+        </div>`;
+    }).join('');
   },
 
   // 📊 бар-график с группировкой по дням
@@ -171,7 +173,7 @@ const Stats = {
   },
 
   // 🏆 топ причин
-  renderTopReasons(txs) {
+    renderTopReasons(txs) {
     const map = {};
     txs.forEach(t => {
       const key = t.type + '|' + t.reason;
@@ -180,22 +182,27 @@ const Stats = {
     const entries = Object.entries(map).sort((a,b) => b[1] - a[1]).slice(0, 5);
     const el = document.getElementById('topReasons');
     if (!entries.length) {
-      el.innerHTML = '<div style="color:var(--text-dim);font-size:13px;padding:14px;text-align:center;background:var(--bg-elev);border:1px solid var(--line);border-radius:14px">Пока нет операций</div>';
+      el.innerHTML = `<div style="color:var(--text-dim);font-size:13px;padding:14px;text-align:center;background:var(--bg-elev);border:1px solid var(--line);border-radius:14px">${I18N.t('noOps')}</div>`;
       return;
     }
     const max = entries[0][1];
-    const allReasons = [...REASONS.income, ...REASONS.expense];
     el.innerHTML = entries.map(([key, val]) => {
       const [type, reason] = key.split('|');
-      const r = allReasons.find(x => x.key === reason) || { emoji: '💸' };
+      let label, emoji;
+      if (reason.startsWith('goal:')) {
+        label = reason.slice(5); emoji = '🎯';
+      } else {
+        label = I18N.t(reason);
+        emoji = (App.reasonEmoji && App.reasonEmoji[reason]) || '💸';
+      }
       const pct = (val / max * 100).toFixed(0);
       const sign = type === 'income' ? '+' : '−';
       const color = type === 'income' ? 'var(--green)' : 'var(--red)';
       return `
         <div class="top-reason">
-          <span class="tr-emoji">${r.emoji}</span>
+          <span class="tr-emoji">${emoji}</span>
           <div class="tr-info">
-            <b>${this.esc(reason)}</b>
+            <b>${this.esc(label)}</b>
             <div class="tr-bar"><i style="width:${pct}%"></i></div>
           </div>
           <span class="tr-amount" style="color:${color}">${sign}${this.fmt(val)}</span>
