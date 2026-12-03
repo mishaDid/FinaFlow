@@ -1,5 +1,5 @@
 /* ============================================================
-   FinaFlow · Premium UI v1.5
+   FinaFlow · Premium UI v1.6 · New Year Edition 🎄
    ============================================================ */
 
 :root {
@@ -90,11 +90,85 @@ body.theme-light {
 }
 body.modal-open { overflow: hidden; }
 
+/* 🎄 Новогодний фон */
+body.newyear {
+  background-image:
+    radial-gradient(1200px 600px at 100% -10%, rgba(255,60,80,.10), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, rgba(53,201,119,.10), transparent 60%),
+    radial-gradient(600px 300px at 50% 110%, rgba(255,215,0,.06), transparent 60%);
+}
+body.newyear.theme-light {
+  background-image:
+    radial-gradient(1200px 600px at 100% -10%, rgba(255,60,80,.08), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, rgba(14,170,90,.08), transparent 60%),
+    radial-gradient(600px 300px at 50% 110%, rgba(255,180,0,.05), transparent 60%);
+}
+
+/* ❄️ Снег */
+.snow-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+  z-index: 1;
+  display: none;
+}
+body.newyear .snow-canvas { display: block; }
+
+/* ✨ Гирлянда */
+.garland {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: 40px;
+  display: none;
+  justify-content: space-around;
+  align-items: flex-start;
+  padding: 0 8px;
+  pointer-events: none;
+  z-index: 15;
+}
+body.newyear .garland { display: flex; }
+.garland::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg,
+    rgba(255,255,255,.05),
+    rgba(255,255,255,.15),
+    rgba(255,255,255,.05));
+}
+.garland .bulb {
+  position: relative;
+  width: 8px; height: 14px;
+  border-radius: 0 0 50% 50% / 0 0 100% 100%;
+  background: rgba(255,255,255,.15);
+  animation: bulbGlow 2.4s ease-in-out infinite;
+  margin-top: 6px;
+}
+.garland .bulb::before {
+  content: "";
+  position: absolute;
+  top: -6px; left: 50%;
+  transform: translateX(-50%);
+  width: 2px; height: 6px;
+  background: rgba(255,255,255,.15);
+}
+.garland .bulb:nth-child(3n+1) { background: #ff3a4e; box-shadow: 0 0 12px #ff3a4e; }
+.garland .bulb:nth-child(3n+2) { background: #ffd23f; box-shadow: 0 0 12px #ffd23f; animation-delay: .4s; }
+.garland .bulb:nth-child(3n)   { background: #3ac977; box-shadow: 0 0 12px #3ac977; animation-delay: .8s; }
+@keyframes bulbGlow {
+  0%, 100% { opacity: .55; transform: scale(.92); }
+  50%      { opacity: 1; transform: scale(1.05); }
+}
+
 #app {
   max-width: 460px; margin: 0 auto; min-height: 100vh;
   display: flex; flex-direction: column; position: relative;
   padding-bottom: 92px;
+  z-index: 2;
 }
+body.newyear #app { padding-top: 8px; }
 
 /* topbar */
 .topbar {
@@ -104,8 +178,12 @@ body.modal-open { overflow: hidden; }
   background: linear-gradient(var(--bg) 60%, transparent);
   backdrop-filter: blur(8px);
 }
+body.newyear .topbar { padding-top: 46px; }
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 16px; letter-spacing: -.01em; }
+body.newyear .brand span { background: linear-gradient(90deg, #ff3a4e, #ffd23f, #3ac977, #ff3a4e); background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; animation: shineText 4s linear infinite; }
+@keyframes shineText { 0% { background-position: 0% 50%; } 100% { background-position: 300% 50%; } }
 .brand-logo { width: 30px; height: 30px; border-radius: 9px; box-shadow: 0 2px 8px rgba(0,0,0,.35), inset 0 0 0 1px var(--card-shine); }
+body.newyear .brand-logo { box-shadow: 0 0 0 2px rgba(255,58,78,.35), 0 0 20px rgba(255,58,78,.35); }
 .icon-btn {
   width: 40px; height: 40px; border-radius: 12px;
   background: var(--bg-elev); border: 1px solid var(--line);
@@ -193,6 +271,20 @@ body.modal-open { overflow: hidden; }
 .bank-card.style-rose     { --card-1:#3a1420; --card-2:#1a0610; --card-shine:rgba(255,91,110,.18); }
 .bank-card.style-midnight { --card-1:#0e1430; --card-2:#040814; --card-shine:rgba(107,140,255,.22); }
 .bank-card.style-steel    { --card-1:#2a2f38; --card-2:#12161d; --card-shine:rgba(200,210,225,.18); }
+.bank-card.style-newyear  {
+  --card-1:#3a0e18;
+  --card-2:#0a2018;
+  --card-shine: rgba(255, 215, 0, 0.22);
+  background:
+    radial-gradient(120% 100% at 0% 0%, rgba(255,58,78,.35), transparent 60%),
+    radial-gradient(120% 100% at 100% 100%, rgba(58,201,119,.30), transparent 60%),
+    linear-gradient(145deg, #2a0e18, #0a2018);
+}
+.bank-card.style-newyear::before {
+  background:
+    radial-gradient(80% 60% at 20% 20%, rgba(255,215,0,.12), transparent 55%),
+    radial-gradient(80% 60% at 80% 80%, rgba(255,255,255,.08), transparent 60%);
+}
 
 .card-top, .card-chip, .card-balance, .card-number-row, .card-bottom { position: relative; z-index: 1; }
 .card-top { display: flex; justify-content: space-between; align-items: center; }
@@ -257,6 +349,8 @@ body.modal-open { overflow: hidden; }
 .action-btn.expense { background: linear-gradient(180deg, #ea4356 0%, #c7304a 100%); box-shadow: 0 6px 18px rgba(199,48,74,.28), inset 0 1px 0 rgba(255,255,255,.14); }
 .action-btn:hover { filter: brightness(1.05); }
 .action-btn:active { transform: scale(.97); }
+body.newyear .action-btn.income { box-shadow: 0 6px 18px rgba(35,146,86,.28), 0 0 24px rgba(53,201,119,.28), inset 0 1px 0 rgba(255,255,255,.14); }
+body.newyear .action-btn.expense { box-shadow: 0 6px 18px rgba(199,48,74,.28), 0 0 24px rgba(255,58,78,.28), inset 0 1px 0 rgba(255,255,255,.14); }
 .action-icon {
   display: inline-flex; width: 24px; height: 24px;
   align-items: center; justify-content: center;
@@ -311,9 +405,7 @@ body.modal-open { overflow: hidden; }
 }
 .recent-item:hover .row-del { opacity: 1; }
 .recent-item .row-del:hover { background: rgba(255,91,110,.28); }
-@media (hover: none) {
-  .recent-item .row-del { opacity: 1; }
-}
+@media (hover: none) { .recent-item .row-del { opacity: 1; } }
 
 /* stats */
 .period-tabs {
@@ -466,7 +558,7 @@ body.modal-open { overflow: hidden; }
   display: block; font-size: 12px; color: var(--text-dim);
   margin-bottom: 12px; font-weight: 500; letter-spacing: .02em;
 }
-.card-styles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.card-styles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .style-chip {
   padding: 12px 4px; border-radius: 10px;
   border: 1px solid var(--line); background: var(--bg-elev-2);
@@ -475,25 +567,17 @@ body.modal-open { overflow: hidden; }
 }
 .style-chip:hover { color: var(--text); border-color: var(--line-strong); }
 .style-chip.active { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.style-chip[data-style="newyear"] { color: #ffd23f; border-color: rgba(255,210,63,.25); }
+.style-chip[data-style="newyear"].active { background: rgba(255,210,63,.15); color: #ffd23f; border-color: #ffd23f; }
 
 /* language chips */
-.lang-toggle {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
-}
+.lang-toggle { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .lang-chip {
   position: relative;
-  padding: 9px 6px;
-  border-radius: 10px;
-  border: 1px solid var(--line);
-  background: var(--bg-elev-2);
-  color: var(--text-dim);
-  cursor: pointer;
-  font-family: inherit;
-  font-weight: 700;
-  font-size: 12px;
-  letter-spacing: .08em;
+  padding: 9px 6px; border-radius: 10px;
+  border: 1px solid var(--line); background: var(--bg-elev-2);
+  color: var(--text-dim); cursor: pointer; font-family: inherit;
+  font-weight: 700; font-size: 12px; letter-spacing: .08em;
   transition:
     background .22s cubic-bezier(.22,.61,.36,1),
     border-color .22s cubic-bezier(.22,.61,.36,1),
@@ -502,8 +586,7 @@ body.modal-open { overflow: hidden; }
   overflow: hidden;
 }
 .lang-chip::after {
-  content: "";
-  position: absolute; inset: 0;
+  content: ""; position: absolute; inset: 0;
   background: radial-gradient(circle at center, var(--accent-soft), transparent 70%);
   opacity: 0; transform: scale(.6);
   transition: opacity .3s ease, transform .3s ease;
@@ -512,11 +595,8 @@ body.modal-open { overflow: hidden; }
 .lang-chip:hover { color: var(--text); border-color: var(--line-strong); }
 .lang-chip:active { transform: scale(.94); }
 .lang-chip.active {
-  border-color: var(--accent);
-  color: var(--accent);
-  background: var(--accent-soft);
-  transform: translateY(-1px);
-  box-shadow: 0 3px 10px rgba(107,140,255,.18);
+  border-color: var(--accent); color: var(--accent); background: var(--accent-soft);
+  transform: translateY(-1px); box-shadow: 0 3px 10px rgba(107,140,255,.18);
 }
 .lang-chip.active::after { opacity: 1; transform: scale(1); }
 
@@ -530,7 +610,19 @@ body.modal-open { overflow: hidden; }
 .theme-chip:hover { color: var(--text); border-color: var(--line-strong); }
 .theme-chip.active { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
 
-.switch { position: relative; display: inline-block; width: 46px; height: 28px; }
+/* New Year settings card */
+.newyear-card { border-color: rgba(255,210,63,.2); }
+body.newyear .newyear-card {
+  border-color: rgba(255,210,63,.4);
+  background:
+    radial-gradient(120% 100% at 0% 0%, rgba(255,58,78,.06), transparent 60%),
+    radial-gradient(120% 100% at 100% 100%, rgba(58,201,119,.06), transparent 60%),
+    var(--bg-elev);
+}
+.newyear-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.newyear-info span { font-size: 12px; color: var(--text-dim); display: block; line-height: 1.35; }
+
+.switch { position: relative; display: inline-block; width: 46px; height: 28px; flex-shrink: 0; }
 .switch input { opacity: 0; width: 0; height: 0; }
 .slider {
   position: absolute; inset: 0; background: var(--bg-elev-2);
@@ -544,6 +636,11 @@ body.modal-open { overflow: hidden; }
 }
 .switch input:checked + .slider { background: var(--accent); border-color: var(--accent); }
 .switch input:checked + .slider::before { transform: translateX(18px); }
+body.newyear .newyear-card .switch input:checked + .slider {
+  background: linear-gradient(90deg, #ff3a4e, #3ac977);
+  border-color: rgba(255,210,63,.5);
+  box-shadow: 0 0 12px rgba(255,210,63,.3);
+}
 
 .rate-info { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .version-row { display: flex; justify-content: space-between; align-items: center; }
@@ -562,6 +659,7 @@ body.modal-open { overflow: hidden; }
   backdrop-filter: blur(20px) saturate(140%);
   -webkit-backdrop-filter: blur(20px) saturate(140%);
 }
+body.newyear .tabbar { border-top-color: rgba(255,210,63,.15); }
 .tabbar button {
   background: transparent; border: none;
   color: var(--text-faint); font-family: inherit; font-size: 18px;
@@ -572,6 +670,8 @@ body.modal-open { overflow: hidden; }
 }
 .tabbar button span { font-size: 11px; font-weight: 600; letter-spacing: .01em; }
 .tabbar button.active { color: var(--accent); }
+body.newyear .tabbar button.active { color: #ffd23f; }
+body.newyear .tabbar button.active::before { background: linear-gradient(90deg, #ff3a4e, #ffd23f, #3ac977); }
 .tabbar button.active::before {
   content: ""; position: absolute; top: -1px; left: 50%; transform: translateX(-50%);
   width: 20px; height: 2px; background: var(--accent); border-radius: 2px;
@@ -626,6 +726,7 @@ body.modal-open { overflow: hidden; }
 }
 .reason:hover { color: var(--text); border-color: var(--line-strong); }
 .reason.active { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+body.newyear .reason.active { border-color: #ffd23f; color: #ffd23f; background: rgba(255,210,63,.12); }
 .reason .r-emoji { display: block; font-size: 18px; margin-bottom: 4px; }
 
 .modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
@@ -642,6 +743,10 @@ body.modal-open { overflow: hidden; }
   color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.16);
 }
 .confirm-btn:hover { filter: brightness(1.05); }
+body.newyear .confirm-btn {
+  background: linear-gradient(90deg, #ff3a4e, #e04a5e);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 0 16px rgba(255,58,78,.3);
+}
 
 /* fixes */
 button { -webkit-tap-highlight-color: transparent; }
@@ -652,16 +757,18 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 body.no-anim *, body.no-anim *::before, body.no-anim *::after {
   animation: none !important; transition: none !important;
 }
+body.no-anim .snow-canvas { display: none !important; }
 body.theme-light .bank-card { box-shadow: var(--shadow-lg), inset 0 0 0 1px rgba(0,0,0,.04); }
 body.theme-light .topbar { background: linear-gradient(var(--bg) 60%, transparent); }
 body.theme-light .lang-chip { background: rgba(0,0,0,.04); }
 body.theme-light .lang-chip.active { background: var(--accent-soft); }
 
 @media (max-width: 380px) {
-  .card-styles { grid-template-columns: repeat(4, 1fr); }
+  .card-styles { grid-template-columns: repeat(3, 1fr); }
   .card-styles .style-chip { font-size: 11px; padding: 10px 2px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  .snow-canvas { display: none !important; }
 }
