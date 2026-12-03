@@ -28,7 +28,10 @@ const I18N = {
       left: 'осталось', daysLeft: 'осталось {n} дн.', overdueBy: 'просрочено на {n} дн.',
       deadlineToday: 'сегодня дедлайн!', perDay: '{n} ₴/день', to: 'до',
       salary: 'Зарплата', payout: 'Выплата', atm: 'Банкомат', transfer: 'Пересылка', other: 'Другое',
-      shop: 'Магазин', withdrawal: 'Снятие', internet: 'Интернет', taxi: 'Такси',
+      shop: 'Магазин', withdrawal: 'Снятие', internet: 'Интернет', taxi: 'Такси', gifts: 'Подарки',
+      newYearMode: '🎄 Новогодний режим',
+      newYearDesc: 'Снег, гирлянда и праздничные цвета',
+      happyNewYear: 'С Новым годом! 🎄',
     },
     ua: {
       appName: 'FinaFlow',
@@ -58,7 +61,10 @@ const I18N = {
       left: 'залишилось', daysLeft: 'залишилось {n} дн.', overdueBy: 'прострочено на {n} дн.',
       deadlineToday: 'сьогодні дедлайн!', perDay: '{n} ₴/день', to: 'до',
       salary: 'Зарплата', payout: 'Виплата', atm: 'Банкомат', transfer: 'Переказ', other: 'Інше',
-      shop: 'Магазин', withdrawal: 'Зняття', internet: 'Інтернет', taxi: 'Таксі',
+      shop: 'Магазин', withdrawal: 'Зняття', internet: 'Інтернет', taxi: 'Таксі', gifts: 'Подарунки',
+      newYearMode: '🎄 Новорічний режим',
+      newYearDesc: 'Сніг, гірлянда та святкові кольори',
+      happyNewYear: 'З Новим роком! 🎄',
     },
     en: {
       appName: 'FinaFlow',
@@ -88,12 +94,14 @@ const I18N = {
       left: 'left', daysLeft: '{n} days left', overdueBy: 'overdue by {n} days',
       deadlineToday: 'deadline is today!', perDay: '{n} ₴/day', to: 'until',
       salary: 'Salary', payout: 'Payout', atm: 'ATM', transfer: 'Transfer', other: 'Other',
-      shop: 'Shop', withdrawal: 'Withdrawal', internet: 'Internet', taxi: 'Taxi',
+      shop: 'Shop', withdrawal: 'Withdrawal', internet: 'Internet', taxi: 'Taxi', gifts: 'Gifts',
+      newYearMode: '🎄 New Year mode',
+      newYearDesc: 'Snow, garland and festive colors',
+      happyNewYear: 'Happy New Year! 🎄',
     },
   },
 
   labels: { ru: 'RU', ua: 'UA', en: 'EN' },
-
   current: 'ru',
 
   t(key, vars) {
