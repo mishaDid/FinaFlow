@@ -1,15 +1,16 @@
 const App = {
   currentReason: null,
   currentType: null,
+  snowRAF: null,
+  snowflakes: [],
 
-  // причины храним как ключи, а не как готовый текст — иначе при смене языка они не переведутся
   reasonKeys: {
     income: ['salary', 'payout', 'atm', 'transfer', 'other'],
-    expense: ['shop', 'transfer', 'withdrawal', 'internet', 'other'],
+    expense: ['shop', 'taxi', 'gifts', 'transfer', 'withdrawal', 'internet', 'other'],
   },
   reasonEmoji: {
     salary: '💼', payout: '🎁', atm: '🏧', transfer: '📨', other: '✨',
-    shop: '🛒', withdrawal: '💳', internet: '🌐',
+    shop: '🛒', taxi: '🚕', gifts: '🎁', withdrawal: '💳', internet: '🌐',
   },
 
   init() {
@@ -23,6 +24,7 @@ const App = {
     this.bindNav();
     this.bindActions();
     this.renderRecent();
+    this.initNewYear();
 
     document.getElementById('editBalance').addEventListener('click', () => this.editBalance());
     document.getElementById('openSettings').addEventListener('click', () => this.nav('settings'));
@@ -33,9 +35,130 @@ const App = {
       b.addEventListener('click', () => I18N.set(b.dataset.lang));
     });
 
+    // новогодний переключатель
+    const nyToggle = document.getElementById('toggleNewYear');
+    nyToggle.checked = !!Store.data.settings.newYear;
+    nyToggle.addEventListener('change', (e) => {
+      Store.data.settings.newYear = e.target.checked;
+      Store.save();
+      this.applyNewYear();
+    });
+
     document.addEventListener('gesturestart', e => e.preventDefault());
     document.addEventListener('dblclick', e => e.preventDefault());
     document.addEventListener('contextmenu', e => e.preventDefault());
+
+    window.addEventListener('resize', () => {
+      if (Store.data.settings.newYear) this.resizeSnow();
+    });
+  },
+
+  // 🎄 Новогодний режим
+  initNewYear() {
+    // Автовключение в декабре, если пользователь не выключал
+    const s = Store.data.settings;
+    if (s.newYear === undefined) {
+      const month = new Date().getMonth(); // 11 = декабрь
+      s.newYear = (month === 11);
+      Store.save();
+    }
+    this.applyNewYear();
+  },
+
+  applyNewYear() {
+    const on = !!Store.data.settings.newYear;
+    document.body.classList.toggle('newyear', on);
+    const toggle = document.getElementById('toggleNewYear');
+    if (toggle) toggle.checked = on;
+
+    if (on) {
+      this.startSnow();
+      this.startGarland();
+    } else {
+      this.stopSnow();
+    }
+  },
+
+  // ❄️ Снег
+  startSnow() {
+    const canvas = document.getElementById('snow');
+    if (!canvas) return;
+    canvas.style.display = 'block';
+    this.resizeSnow();
+
+    const count = window.innerWidth < 480 ? 40 : 70;
+    this.snowflakes = [];
+    for (let i = 0; i < count; i++) {
+      this.snowflakes.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: Math.random() * 2.2 + 0.6,
+        vy: Math.random() * 0.6 + 0.3,
+        vx: Math.random() * 0.4 - 0.2,
+        o: Math.random() * 0.5 + 0.3,
+        wobble: Math.random() * Math.PI * 2,
+        wobbleSpeed: Math.random() * 0.02 + 0.01,
+      });
+    }
+    if (this.snowRAF) cancelAnimationFrame(this.snowRAF);
+    this.animateSnow();
+  },
+
+  resizeSnow() {
+    const canvas = document.getElementById('snow');
+    if (!canvas) return;
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = window.innerWidth * dpr;
+    canvas.height = window.innerHeight * dpr;
+    canvas.style.width = window.innerWidth + 'px';
+    canvas.style.height = window.innerHeight + 'px';
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  },
+
+  animateSnow() {
+    const canvas = document.getElementById('snow');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const w = window.innerWidth, h = window.innerHeight;
+    ctx.clearRect(0, 0, w, h);
+
+    this.snowflakes.forEach(f => {
+      f.wobble += f.wobbleSpeed;
+      f.x += f.vx + Math.sin(f.wobble) * 0.3;
+      f.y += f.vy;
+
+      if (f.y > h + 5) { f.y = -5; f.x = Math.random() * w; }
+      if (f.x > w + 5) f.x = -5;
+      if (f.x < -5) f.x = w + 5;
+
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255,255,255,${f.o})`;
+      ctx.fill();
+    });
+
+    this.snowRAF = requestAnimationFrame(() => this.animateSnow());
+  },
+
+  stopSnow() {
+    if (this.snowRAF) cancelAnimationFrame(this.snowRAF);
+    this.snowRAF = null;
+    const canvas = document.getElementById('snow');
+    if (canvas) {
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      canvas.style.display = 'none';
+    }
+  },
+
+  // ✨ Гирлянда
+  startGarland() {
+    const g = document.getElementById('garland');
+    if (!g) return;
+    g.querySelectorAll('.bulb').forEach((b, i) => {
+      b.style.animationDelay = (i * 0.18) + 's';
+    });
   },
 
   bindNav() {
@@ -60,7 +183,6 @@ const App = {
     document.getElementById('btnExpense').addEventListener('click', () => this.openTransaction('expense'));
   },
 
-  // 🔥 получаем отображаемое имя причины (перевод + эмодзи)
   reasonLabel(key) {
     return { label: I18N.t(key), emoji: this.reasonEmoji[key] || '💸' };
   },
@@ -99,7 +221,6 @@ const App = {
             alert(I18N.t('notEnough'));
             return;
           }
-          // сохраняем причину как ключ, чтобы переводилась
           Store.addTransaction(type, v, this.currentReason);
           this.closeModal();
           Card.render();
@@ -229,6 +350,7 @@ const App = {
     c.innerHTML = `<h3>${title}</h3>${body}`;
     document.getElementById('modalBackdrop').classList.add('show');
     m.classList.add('show');
+    document.body.classList.add('modal-open');
     document.getElementById('modalBackdrop').onclick = () => this.closeModal();
     onMount && onMount();
   },
@@ -236,6 +358,7 @@ const App = {
   closeModal() {
     document.getElementById('modalBackdrop').classList.remove('show');
     document.getElementById('modal').classList.remove('show');
+    document.body.classList.remove('modal-open');
   },
 };
 
