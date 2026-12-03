@@ -6,9 +6,9 @@ const Store = {
     try {
       this._data = JSON.parse(localStorage.getItem(this.KEY)) || this.defaults();
     } catch { this._data = this.defaults(); }
-    // страховка для старых сохранений
     if (!this._data.settings) this._data.settings = {};
     if (!this._data.settings.language) this._data.settings.language = 'ru';
+    if (this._data.settings.newYear === undefined) this._data.settings.newYear = false;
     return this._data;
   },
   defaults() {
@@ -21,6 +21,7 @@ const Store = {
         theme: 'dark',
         animations: true,
         language: 'ru',
+        newYear: false,
       },
       card: { number: '•••• •••• •••• 2048', expiry: '12/29' },
       rate: { usd: 41.5, updated: 0 },
