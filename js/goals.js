@@ -86,10 +86,16 @@ const Goals = {
   addMoney(id) {
     const g = Store.data.goals.find(x => x.id == id);
     if (!g) return;
+    const maxAvailable = Store.data.balance;
+
     App.openModal({
       title: I18N.t('addToGoal'),
       body: `
-        <input type="number" class="modal-input" id="goalAmount" placeholder="${I18N.t('amount')}" inputmode="decimal">
+        <input type="number" class="modal-input" id="goalAmount" placeholder="${I18N.t('amount')}" inputmode="decimal" autofocus>
+        <p style="font-size:12px;color:var(--text-dim);margin:8px 2px 0">
+          ${I18N.t('goalAddHint') || 'Деньги с карты не списываются. Это отдельный учёт прогресса цели.'}
+          <br>${I18N.t('availableOnCard') || 'Доступно на карте:'} <b>${maxAvailable.toLocaleString('uk-UA')} ₴</b>
+        </p>
         <div class="modal-actions">
           <button class="cancel-btn" onclick="App.closeModal()">${I18N.t('cancel')}</button>
           <button class="confirm-btn" id="goalAddBtn">${I18N.t('add')}</button>
@@ -98,14 +104,14 @@ const Goals = {
         document.getElementById('goalAddBtn').onclick = () => {
           const v = parseFloat(document.getElementById('goalAmount').value);
           if (!v || v <= 0) return;
-          if (Store.data.balance < v) { alert(I18N.t('notEnough')); return; }
-          Store.data.balance -= v;
+          if (v > maxAvailable) {
+            alert(I18N.t('notEnough'));
+            return;
+          }
           g.saved = (g.saved || 0) + v;
-          // причина = цель (не переводим — это пользовательский текст)
-          Store.addTransaction('expense', v, 'goal:' + g.title);
           Store.save();
           App.closeModal();
-          this.render(); Card.render(); App.renderRecent(); Stats.render();
+          this.render();
         };
       }
     });
