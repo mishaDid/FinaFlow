@@ -1,5 +1,7 @@
 const Stats = {
   period: 'day',
+  chartAnim: null,
+  lastChartKey: '',
 
   rangeStart(period) {
     const now = new Date();
@@ -19,25 +21,22 @@ const Stats = {
     return { inc, exp, txs };
   },
 
-  fmt(n) {
-    return n.toLocaleString('uk-UA') + ' ₴';
-  },
+  fmt(n) { return n.toLocaleString('uk-UA') + ' ₴'; },
 
   render() {
     const { inc, exp, txs } = this.compute();
     document.getElementById('statIncome').textContent = this.fmt(inc);
     document.getElementById('statExpense').textContent = this.fmt(exp);
     document.getElementById('donutTotal').textContent = this.fmt(exp);
-
     this.renderDonut(txs, exp);
     this.renderLegend(txs);
     this.drawChart(txs);
     this.renderTopReasons(txs);
   },
 
-  // 🍩 современный донат-график расходов по причинам
   renderDonut(txs, totalExpense) {
     const canvas = document.getElementById('donut');
+    if (!canvas) return;
     const dpr = window.devicePixelRatio || 1;
     const size = 130;
     canvas.width = size * dpr;
@@ -57,7 +56,10 @@ const Stats = {
     }
 
     const map = {};
-    expenses.forEach(t => map[t.reason] = (map[t.reason] || 0) + t.amount);
+    expenses.forEach(t => {
+      const key = t.reason.startsWith('goal:') ? 'goal' : t.reason;
+      map[key] = (map[key] || 0) + t.amount;
+    });
     const sorted = Object.entries(map).sort((a,b) => b[1] - a[1]);
     const palette = ['#6b8cff','#22c08a','#f3a83c','#ff5b6e','#a06bff','#4ac6d9','#e0a000'];
 
@@ -76,11 +78,15 @@ const Stats = {
     });
   },
 
-   renderLegend(txs) {
+  renderLegend(txs) {
     const legend = document.getElementById('statLegend');
+    if (!legend) return;
     const expenses = txs.filter(t => t.type === 'expense');
     const map = {};
-    expenses.forEach(t => map[t.reason] = (map[t.reason] || 0) + t.amount);
+    expenses.forEach(t => {
+      const key = t.reason.startsWith('goal:') ? 'goal' : t.reason;
+      map[key] = (map[key] || 0) + t.amount;
+    });
     const sorted = Object.entries(map).sort((a,b) => b[1] - a[1]).slice(0, 4);
     const palette = ['#6b8cff','#22c08a','#f3a83c','#ff5b6e','#a06bff'];
     if (!sorted.length) {
@@ -88,7 +94,9 @@ const Stats = {
       return;
     }
     legend.innerHTML = sorted.map(([k,v], i) => {
-      const label = k.startsWith('goal:') ? k.slice(5) : I18N.t(k);
+      let label;
+      if (k === 'goal') label = I18N.t('goals');
+      else label = I18N.t(k);
       return `
         <div class="legend-row">
           <span class="legend-dot" style="background:${palette[i % palette.length]}"></span>
@@ -98,15 +106,9 @@ const Stats = {
     }).join('');
   },
 
-  // 📊 бар-график с группировкой по дням
   drawChart(txs) {
     const canvas = document.getElementById('chart');
-    const dpr = window.devicePixelRatio || 1;
-    const w = canvas.clientWidth, h = canvas.clientHeight;
-    canvas.width = w * dpr; canvas.height = h * dpr;
-    const ctx = canvas.getContext('2d');
-    ctx.setTransform(dpr,0,0,dpr,0,0);
-    ctx.clearRect(0,0,w,h);
+    if (!canvas) return;
 
     const days = {};
     txs.forEach(t => {
@@ -115,53 +117,102 @@ const Stats = {
       days[k][t.type === 'income' ? 'inc' : 'exp'] += t.amount;
     });
     const keys = Object.keys(days).slice(-7);
+
+    const dataKey = JSON.stringify(keys.map(k => days[k]));
+    const shouldAnimate = dataKey !== this.lastChartKey;
+    this.lastChartKey = dataKey;
+
+    if (this.chartAnim) cancelAnimationFrame(this.chartAnim);
+
+    const startTime = performance.now();
+    const duration = shouldAnimate ? 800 : 0;
+    const easeOut = t => 1 - Math.pow(1 - t, 3);
+
+    const paint = (now) => {
+      const t = duration === 0 ? 1 : Math.min(1, (now - startTime) / duration);
+      const p = easeOut(t);
+      this.paintChart(canvas, keys, days, p);
+      if (t < 1) {
+        this.chartAnim = requestAnimationFrame(paint);
+      } else {
+        this.chartAnim = null;
+      }
+    };
+    this.chartAnim = requestAnimationFrame(paint);
+  },
+
+  paintChart(canvas, keys, days, progress) {
+    const dpr = window.devicePixelRatio || 1;
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.clearRect(0, 0, w, h);
+
     if (!keys.length) {
       ctx.fillStyle = 'rgba(138,144,164,.6)';
       ctx.font = '13px ' + getComputedStyle(document.body).fontFamily;
       ctx.textAlign = 'center';
-      ctx.fillText('Нет данных', w/2, h/2);
+      ctx.fillText(I18N.t('noData'), w/2, h/2);
       return;
     }
+
     const max = Math.max(...keys.map(k => Math.max(days[k].inc, days[k].exp)), 1);
-    const padX = 10, padBottom = 22;
+    const padX = 14, padTop = 12, padBottom = 26;
     const availW = w - padX*2;
+    const availH = h - padTop - padBottom;
     const groupW = availW / keys.length;
-    const barW = Math.min(14, groupW * 0.32);
-    const gap = 3;
+    const barW = Math.min(18, groupW * 0.30);
+    const gap = 4;
+
+    ctx.strokeStyle = 'rgba(255,255,255,.04)';
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= 4; i++) {
+      const y = padTop + (availH * i / 4);
+      ctx.beginPath();
+      ctx.moveTo(padX, y);
+      ctx.lineTo(w - padX, y);
+      ctx.stroke();
+    }
 
     keys.forEach((k, i) => {
       const cx = padX + i*groupW + groupW/2;
-      const incH = (days[k].inc / max) * (h - padBottom - 10);
-      const expH = (days[k].exp / max) * (h - padBottom - 10);
+      const incH = (days[k].inc / max) * availH * progress;
+      const expH = (days[k].exp / max) * availH * progress;
 
-      // income
-      if (incH > 0) {
-        const g = ctx.createLinearGradient(0, h - padBottom - incH, 0, h - padBottom);
-        g.addColorStop(0, '#35c977');
-        g.addColorStop(1, '#1e8a52');
-        ctx.fillStyle = g;
-        this.roundRect(ctx, cx - barW - gap/2, h - padBottom - incH, barW, incH, 4);
+      if (incH > 0.5) {
+        const grad = ctx.createLinearGradient(0, h - padBottom - incH, 0, h - padBottom);
+        grad.addColorStop(0, '#3ddc84');
+        grad.addColorStop(1, 'rgba(61,220,132,.15)');
+        ctx.fillStyle = grad;
+        this.roundRect(ctx, cx - barW - gap/2, h - padBottom - incH, barW, incH, 6);
       }
-      // expense
-      if (expH > 0) {
-        const g = ctx.createLinearGradient(0, h - padBottom - expH, 0, h - padBottom);
-        g.addColorStop(0, '#ff5b6e');
-        g.addColorStop(1, '#b93348');
-        ctx.fillStyle = g;
-        this.roundRect(ctx, cx + gap/2, h - padBottom - expH, barW, expH, 4);
+      if (expH > 0.5) {
+        const grad = ctx.createLinearGradient(0, h - padBottom - expH, 0, h - padBottom);
+        grad.addColorStop(0, '#ff5b6e');
+        grad.addColorStop(1, 'rgba(255,91,110,.15)');
+        ctx.fillStyle = grad;
+        this.roundRect(ctx, cx + gap/2, h - padBottom - expH, barW, expH, 6);
       }
 
-      // подпись
       ctx.fillStyle = 'rgba(138,144,164,.85)';
       ctx.font = '10px ' + getComputedStyle(document.body).fontFamily;
       ctx.textAlign = 'center';
       ctx.fillText(k.slice(0,5), cx, h - 6);
     });
+
+    const topGlow = ctx.createLinearGradient(0, 0, 0, h*0.4);
+    topGlow.addColorStop(0, 'rgba(107,140,255,.04)');
+    topGlow.addColorStop(1, 'rgba(107,140,255,0)');
+    ctx.fillStyle = topGlow;
+    ctx.fillRect(0, 0, w, h*0.4);
   },
 
   roundRect(ctx, x, y, w, h, r) {
     if (h < 0.5) return;
     if (h < r*2) r = h/2;
+    if (w < r*2) r = w/2;
     ctx.beginPath();
     ctx.moveTo(x+r, y);
     ctx.arcTo(x+w, y, x+w, y+h, r);
@@ -172,8 +223,7 @@ const Stats = {
     ctx.fill();
   },
 
-  // 🏆 топ причин
-    renderTopReasons(txs) {
+  renderTopReasons(txs) {
     const map = {};
     txs.forEach(t => {
       const key = t.type + '|' + t.reason;
@@ -181,6 +231,7 @@ const Stats = {
     });
     const entries = Object.entries(map).sort((a,b) => b[1] - a[1]).slice(0, 5);
     const el = document.getElementById('topReasons');
+    if (!el) return;
     if (!entries.length) {
       el.innerHTML = `<div style="color:var(--text-dim);font-size:13px;padding:14px;text-align:center;background:var(--bg-elev);border:1px solid var(--line);border-radius:14px">${I18N.t('noOps')}</div>`;
       return;
@@ -219,10 +270,11 @@ const Stats = {
         document.querySelectorAll('.period-tabs button').forEach(x => x.classList.remove('active'));
         b.classList.add('active');
         this.period = b.dataset.period;
+        this.lastChartKey = '';
         this.render();
       });
     });
-    window.addEventListener('resize', () => this.render());
+    window.addEventListener('resize', () => this.drawChart(this.compute().txs));
     this.render();
   }
 };
