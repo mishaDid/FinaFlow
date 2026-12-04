@@ -1,13 +1,43 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
   <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#2a3560"/>
-      <stop offset="1" stop-color="#0e1428"/>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3a0e18"/>
+      <stop offset="0.5" stop-color="#1a0a14"/>
+      <stop offset="1" stop-color="#0a2018"/>
+    </linearGradient>
+    <linearGradient id="tree" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#35c977"/>
+      <stop offset="1" stop-color="#0e7a4a"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffd23f"/>
+      <stop offset="1" stop-color="#ff8a3c"/>
     </linearGradient>
   </defs>
-  <rect width="100" height="100" rx="22" fill="url(#g)"/>
-  <text x="50" y="64" font-family="-apple-system, Inter, Arial"
-        font-size="40" font-weight="800" fill="#e6e9f2"
-        text-anchor="middle" letter-spacing="-1">F</text>
-  <circle cx="76" cy="26" r="6" fill="#35c977"/>
+
+  <rect width="100" height="100" rx="22" fill="url(#bg)"/>
+
+  <circle cx="18" cy="20" r="1.5" fill="#fff" opacity="0.7"/>
+  <circle cx="82" cy="16" r="1.2" fill="#fff" opacity="0.6"/>
+  <circle cx="14" cy="78" r="1.2" fill="#fff" opacity="0.5"/>
+  <circle cx="88" cy="76" r="1.5" fill="#fff" opacity="0.7"/>
+  <circle cx="50" cy="10" r="1" fill="#fff" opacity="0.5"/>
+
+  <path d="M50 18 L52.2 24.5 L59 25 L54 29.3 L55.7 36 L50 32 L44.3 36 L46 29.3 L41 25 L47.8 24.5 Z"
+        fill="url(#shine)" stroke="#ffd23f" stroke-width="0.5"/>
+
+  <path d="M50 30 L38 50 L62 50 Z" fill="url(#tree)"/>
+  <path d="M50 44 L34 66 L66 66 Z" fill="url(#tree)"/>
+  <path d="M50 58 L30 82 L70 82 Z" fill="url(#tree)"/>
+
+  <rect x="46" y="82" width="8" height="6" rx="1.2" fill="#8c5a2c"/>
+
+  <circle cx="50" cy="38" r="2" fill="#ff3a4e"/>
+  <circle cx="43" cy="56" r="2.2" fill="#ffd23f"/>
+  <circle cx="57" cy="56" r="2.2" fill="#6b8cff"/>
+  <circle cx="40" cy="72" r="2" fill="#ffd23f"/>
+  <circle cx="50" cy="74" r="2" fill="#ff3a4e"/>
+  <circle cx="60" cy="72" r="2" fill="#3ddc84"/>
+
+  <path d="M32 66 Q50 70 68 66" stroke="#ffd23f" stroke-width="0.8" fill="none" opacity="0.6"/>
 </svg>
