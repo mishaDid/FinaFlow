@@ -3,7 +3,6 @@ const App = {
   currentType: null,
   snowRAF: null,
   snowflakes: [],
-  swipeState: null,
 
   reasonKeys: {
     income: ['salary', 'payout', 'atm', 'transfer', 'other'],
@@ -24,13 +23,13 @@ const App = {
     Version.init();
     this.bindNav();
     this.bindActions();
-    this.bindCardsSwipe();
     this.renderRecent();
     this.initNewYear();
 
     document.getElementById('editBalance').addEventListener('click', () => this.editBalance());
     document.getElementById('openSettings').addEventListener('click', () => this.nav('settings'));
-    document.getElementById('settingsEditCard').addEventListener('click', () => this.editCardNumber(Store.data.activeCard));
+    document.getElementById('editCardNumber').addEventListener('click', () => this.editCardNumber());
+    document.getElementById('settingsEditCard').addEventListener('click', () => this.editCardNumber());
 
     document.querySelectorAll('.lang-chip').forEach(b => {
       b.addEventListener('click', () => I18N.set(b.dataset.lang));
@@ -50,88 +49,7 @@ const App = {
 
     window.addEventListener('resize', () => {
       if (Store.data.settings.newYear) this.resizeSnow();
-      Card.updateTrackPosition(false);
     });
-  },
-
-  // 🃏 Свайп по картам
-  bindCardsSwipe() {
-    const stage = document.getElementById('cardsStage');
-    if (!stage) return;
-
-    const start = (x, y) => {
-      this.swipeState = {
-        startX: x, startY: y, startTime: Date.now(),
-        currentX: x, moved: false, locked: false, lockDir: null,
-      };
-    };
-    const move = (x, y) => {
-      if (!this.swipeState) return;
-      const s = this.swipeState;
-      const dx = x - s.startX;
-      const dy = y - s.startY;
-      if (!s.lockDir && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) {
-        s.lockDir = Math.abs(dx) > Math.abs(dy) ? 'h' : 'v';
-      }
-      if (s.lockDir === 'h') {
-        s.moved = true;
-        s.currentX = x;
-        // сдвиг трека «вживую» под пальцем
-        const track = document.getElementById('cardsTrack');
-        const w = stage.clientWidth;
-        const cards = Store.data.cards;
-        const idx = cards.findIndex(c => c.id === Store.data.activeCard);
-        const base = -idx * w;
-        track.style.transition = 'none';
-        track.style.transform = `translateX(${base + dx * 0.85}px)`;
-      }
-    };
-    const end = () => {
-      if (!this.swipeState) return;
-      const s = this.swipeState;
-      const dx = s.currentX - s.startX;
-      const dt = Date.now() - s.startTime;
-      const w = stage.clientWidth;
-      const threshold = Math.min(60, w * 0.18);
-
-      const track = document.getElementById('cardsTrack');
-      track.style.transition = '';
-
-      if (s.lockDir === 'h' && Math.abs(dx) > threshold && dt < 800) {
-        const cards = Store.data.cards;
-        const idx = cards.findIndex(c => c.id === Store.data.activeCard);
-        if (dx < 0 && idx < cards.length - 1) {
-          Card.setActive(cards[idx + 1].id);
-        } else if (dx > 0 && idx > 0) {
-          Card.setActive(cards[idx - 1].id);
-        } else {
-          Card.updateTrackPosition(true);
-        }
-      } else {
-        Card.updateTrackPosition(true);
-      }
-      this.swipeState = null;
-    };
-
-    stage.addEventListener('touchstart', e => {
-      const t = e.touches[0];
-      start(t.clientX, t.clientY);
-    }, { passive: true });
-
-    stage.addEventListener('touchmove', e => {
-      const t = e.touches[0];
-      move(t.clientX, t.clientY);
-      if (this.swipeState && this.swipeState.lockDir === 'h') e.preventDefault();
-    }, { passive: false });
-
-    stage.addEventListener('touchend', end);
-    stage.addEventListener('touchcancel', end);
-
-    // мышь
-    let mouseDown = false;
-    stage.addEventListener('mousedown', e => { mouseDown = true; start(e.clientX, e.clientY); });
-    window.addEventListener('mousemove', e => { if (mouseDown) move(e.clientX, e.clientY); });
-    window.addEventListener('mouseup', () => { if (mouseDown) { mouseDown = false; end(); } });
   },
 
   initNewYear() {
@@ -243,8 +161,6 @@ const App = {
     });
     if (name === 'stats') Stats.render();
     if (name === 'goals') Goals.render();
-    if (name === 'settings') Settings.updateActiveLabel?.();
-    if (name === 'home') setTimeout(() => Card.updateTrackPosition(false), 50);
   },
 
   bindActions() {
@@ -257,8 +173,6 @@ const App = {
   },
 
   openTransaction(type) {
-    // транзакции применяются к основной карте
-    const main = Store.data.cards.find(c => c.isMain);
     this.currentType = type;
     this.currentReason = this.reasonKeys[type][0];
     const title = type === 'income' ? I18N.t('newIncome') : I18N.t('newExpense');
@@ -288,13 +202,13 @@ const App = {
         document.getElementById('txConfirm').onclick = () => {
           const v = parseFloat(document.getElementById('txAmount').value);
           if (!v || v <= 0) return;
-          if (type === 'expense' && v > main.balance) {
+          if (type === 'expense' && v > Store.data.balance) {
             alert(I18N.t('notEnough'));
             return;
           }
           Store.addTransaction(type, v, this.currentReason);
           this.closeModal();
-          Card.renderAll();
+          Card.render();
           this.renderRecent();
           Stats.render();
           Goals.render();
@@ -304,11 +218,10 @@ const App = {
   },
 
   editBalance() {
-    const card = Store.activeCard;
     this.openModal({
-      title: I18N.t('setBalance') + ' · ' + Card.currencyName(card.currency),
+      title: I18N.t('setBalance'),
       body: `
-        <input type="number" class="modal-input" id="newBalance" placeholder="${I18N.t('amount')}" value="${card.balance}" inputmode="decimal">
+        <input type="number" class="modal-input" id="newBalance" placeholder="${I18N.t('amount')}" value="${Store.data.balance}" inputmode="decimal">
         <div class="modal-actions">
           <button class="cancel-btn" onclick="App.closeModal()">${I18N.t('cancel')}</button>
           <button class="confirm-btn" id="balanceOk">${I18N.t('apply')}</button>
@@ -317,18 +230,19 @@ const App = {
         document.getElementById('balanceOk').onclick = () => {
           const v = parseFloat(document.getElementById('newBalance').value);
           if (isNaN(v)) return;
-          Card.setBalance(v);
+          Store.data.balance = v;
+          Store.save();
           this.closeModal();
+          Card.render();
         };
       }
     });
   },
 
-  editCardNumber(cardId) {
-    const id = cardId || Store.data.activeCard;
-    const card = Store.data.cards.find(c => c.id === id);
-    if (!card) return;
-    const lastDigits = (card.number || '').replace(/\D/g, '').slice(-4);
+  editCardNumber() {
+    const current = (Store.data.card && Store.data.card.number) || '';
+    const lastDigits = current.replace(/\D/g, '').slice(-4);
+
     this.openModal({
       title: I18N.t('cardNumTitle'),
       body: `
@@ -349,11 +263,10 @@ const App = {
         });
         inp.focus();
         inp.setSelectionRange(inp.value.length, inp.value.length);
+
         document.getElementById('cardNumOk').onclick = () => {
           const raw = document.getElementById('cardNumInput').value;
-          const num = Store.formatCardNumber(raw);
-          Store.updateCard(id, { number: num });
-          Card.renderAll();
+          Card.setCardNumber(raw);
           this.closeModal();
         };
       }
@@ -407,7 +320,7 @@ const App = {
         document.getElementById('delOk').onclick = () => {
           Store.deleteTransaction(id);
           this.closeModal();
-          Card.renderAll();
+          Card.render();
           this.renderRecent();
           Stats.render();
           Goals.render();
