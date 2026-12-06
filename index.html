@@ -31,29 +31,16 @@
 
   <main id="screens">
     <section class="screen active" data-screen="home">
-      <div class="card-wrap">
-        <div class="bank-card" id="bankCard">
-          <div class="card-glow"></div>
-          <div class="card-top">
-            <span class="card-logo">FinaFlow</span>
-            <img src="assets/avatar.svg" class="card-avatar" alt="avatar">
-          </div>
-          <div class="card-chip"></div>
-          <div class="card-balance">
-            <div class="balance-uah" id="balanceUAH">0 ₴</div>
-            <div class="balance-usd" id="balanceUSD">≈ $0.00</div>
-          </div>
-          <div class="card-number-row">
-            <span class="card-number" id="cardNumber">•••• •••• •••• 2048</span>
-            <button class="card-edit-btn" id="editCardNumber" title="Edit">✎</button>
-          </div>
-          <div class="card-bottom">
-            <span>VISA</span>
-            <span id="cardExpiry">12/29</span>
-          </div>
-        </div>
-        <button class="edit-balance" id="editBalance" data-i18n="editBalance">Изменить сумму вручную ✎</button>
+      <div class="cards-stage" id="cardsStage">
+        <div class="cards-track" id="cardsTrack"></div>
       </div>
+
+      <div class="cards-nav">
+        <div class="cards-dots" id="cardsDots"></div>
+        <button class="add-card-btn" id="addCardBtn" title="Новая карта">+</button>
+      </div>
+
+      <button class="edit-balance" id="editBalance" data-i18n="editBalance">Изменить сумму вручную ✎</button>
 
       <div class="actions">
         <button class="action-btn income" id="btnIncome">
@@ -129,9 +116,9 @@
       </div>
 
       <div class="settings-card">
-        <label data-i18n="cardStyle">Стиль карты</label>
+        <label data-i18n="cardStyle">Стиль карты <span id="activeCardLabel" style="color:var(--accent);font-weight:600"></span></label>
         <div class="card-styles" id="cardStyles">
-          <button data-style="ocean" class="style-chip active">Ocean</button>
+          <button data-style="ocean" class="style-chip">Ocean</button>
           <button data-style="violet" class="style-chip">Violet</button>
           <button data-style="gold" class="style-chip">Gold</button>
           <button data-style="carbon" class="style-chip">Carbon</button>
