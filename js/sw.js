@@ -1,4 +1,4 @@
-const CACHE = 'finaflow-v6';
+const CACHE = 'finaflow-v8';
 const ASSETS = [
   './', './index.html', './css/style.css',
   './js/app.js', './js/storage.js', './js/i18n.js',
@@ -21,7 +21,6 @@ self.addEventListener('activate', e => {
 
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
-  // не кешируем version.json — он должен всегда быть свежим
   if (e.request.url.includes('version.json')) {
     e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
     return;
